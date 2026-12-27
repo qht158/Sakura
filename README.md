@@ -26,7 +26,9 @@
 5. **文案与失效历史外链清理**（`tpl/content*.php`、`footer.php`）
    - 列表卡片零评论英文 `NOTHING` 统一改为 `暂无评论`。
    - 清理失效第三方安全徽标链接。
-6. **附带可选 MU-Plugins**（`extras/mu-plugins/`）
+6. **PHP 8.2 弃用警告日志抑制**（`functions.php`、`inc/dash-scheme.php`）
+   - 将 `functions.php` 中原版硬编码的 `error_reporting(E_ALL ^ E_NOTICE)` 调整为 `E_ALL & ~E_NOTICE & ~E_DEPRECATED & ~E_USER_DEPRECATED`，并注释 `inc/dash-scheme.php` 中的调试开关，避免在 PHP 8.2+ 环境下强行覆盖站点配置导致旧插件弃用警告刷爆错误日志。
+7. **附带可选 MU-Plugins**（`extras/mu-plugins/`）
    - `local-user-avatar.php`：支持本地自定义用户头像优先、纯数字 QQ 邮箱直连官方 QQ 头像、其余邮箱走国内 `weavatar.com` 镜像（替代已停服的 `gravatar.2heng.xin`）。
    - `site-optimizations.php`：为未滚动的透明顶栏增加柔和毛玻璃背景，提升亮色随机封面下的文字对比度（自动适配暗黑模式），并移除失效的中科大字体镜像引用。
 

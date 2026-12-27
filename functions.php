@@ -12,7 +12,7 @@ define('BUILD_VERSION', '3');
 
 //ini_set('display_errors', true);
 //error_reporting(E_ALL);
-error_reporting(E_ALL ^ E_NOTICE);
+error_reporting(E_ALL & ~E_NOTICE & ~E_DEPRECATED & ~E_USER_DEPRECATED);
 
 if (!function_exists('akina_setup')):
 /**
@@ -248,7 +248,7 @@ require get_template_directory() . '/inc/categories-images.php';
 //Comment Location Start
 function convertip($ip)
 {
-    error_reporting(E_ALL ^ E_NOTICE);
+    error_reporting(E_ALL & ~E_NOTICE & ~E_DEPRECATED & ~E_USER_DEPRECATED);
     $dat_path = dirname(__FILE__) . '/inc/QQWry.Dat';
     if (!$fd = @fopen($dat_path, 'rb')) {
         return 'IP date file not exists or access denied';
