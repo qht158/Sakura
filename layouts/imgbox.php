@@ -1,6 +1,6 @@
 <?php
 
-//https://api.mashiro.top/cover
+// 封面使用主题本地随机图接口
 
 ?>
 <figure id="centerbg" class="centerbg">

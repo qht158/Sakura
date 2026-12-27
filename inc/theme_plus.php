@@ -327,7 +327,7 @@ function the_headPattern(){
   if(!is_home() && $full_image_url) : ?>
   <div class="pattern-center-blank"></div>
   <div class="pattern-center <?php if(is_single()){echo $center;} ?>">
-    <div class="pattern-attachment-img lazyload" style="background-image: url(https://cdn.jsdelivr.net/gh/moezx/cdn@3.0.1/img/svg/loader/orange.progress-bar-stripe-loader.svg)" data-src="<?php echo $full_image_url; ?>"> </div>
+    <div class="pattern-attachment-img lazyload" style="background-image: url(<?php echo sakura_spinner_svg(); ?>)" data-src="<?php echo $full_image_url; ?>"> </div>
     <header class="pattern-header <?php if(is_single()){echo $header;} ?>"><?php echo $t; ?></header>
   </div>
   <?php else :
@@ -372,13 +372,13 @@ function the_video_headPattern_hls(){
     $t .= the_title( '<h1 class="entry-title">', '</h1>', false);
   }elseif(is_archive()){
     $full_image_url = z_taxonomy_image_url();
-    $thubm_image_url = 'https://cdn.jsdelivr.net/gh/moezx/cdn@3.0.1/img/svg/loader/orange.progress-bar-stripe-loader.svg';
+    $thubm_image_url = sakura_spinner_svg();
     $des = category_description() ? category_description() : ''; // 描述
     $t .= '<h1 class="cat-title">'.single_cat_title('', false).'</h1>';
     $t .= ' <span class="cat-des">'.$des.'</span>';
   }elseif(is_search()){
     $full_image_url = get_random_bg_url();
-    $thubm_image_url = 'https://cdn.jsdelivr.net/gh/moezx/cdn@3.0.1/img/svg/loader/orange.progress-bar-stripe-loader.svg';
+    $thubm_image_url = sakura_spinner_svg();
     $t .= '<h1 class="entry-title search-title"> '.sprintf( __( "Search results for \" %s \"","sakura" ), get_search_query()) ./*关于“ '.get_search_query().' ”的搜索结果*/'</h1>';
   }
   $thubm_image_url = $thubm_image_url . "#lazyload-blur";
@@ -440,13 +440,13 @@ function the_video_headPattern_normal(){
     $t .= the_title( '<h1 class="entry-title">', '</h1>', false);
   }elseif(is_archive()){
     $full_image_url = z_taxonomy_image_url();
-    $thubm_image_url = 'https://cdn.jsdelivr.net/gh/moezx/cdn@3.0.1/img/svg/loader/orange.progress-bar-stripe-loader.svg';
+    $thubm_image_url = sakura_spinner_svg();
     $des = category_description() ? category_description() : ''; // 描述
     $t .= '<h1 class="cat-title">'.single_cat_title('', false).'</h1>';
     $t .= ' <span class="cat-des">'.$des.'</span>';
   }elseif(is_search()){
     $full_image_url = get_random_bg_url();
-    $thubm_image_url = 'https://cdn.jsdelivr.net/gh/moezx/cdn@3.0.1/img/svg/loader/orange.progress-bar-stripe-loader.svg';
+    $thubm_image_url = sakura_spinner_svg();
     $t .= '<h1 class="entry-title search-title"> '.sprintf( __( "Search results for \" %s \"","sakura" ), get_search_query()) ./*关于“ '.get_search_query().' ”的搜索结果*/'</h1>';
   }
   $thubm_image_url = $thubm_image_url . "#lazyload-blur";
@@ -962,25 +962,29 @@ function siren_get_os($ua){
 }
 
 function siren_get_useragent($ua){
-  if(akina_option('open_useragent')){
-    // $imgurl = get_bloginfo('template_directory') . '/images/ua/';
-    $imgurl = 'https://cdn.jsdelivr.net/gh/moezx/cdn@3.2.7/img/Sakura/images/ua/svg/';
-    $browser = siren_get_browsers($ua);
-    $os = siren_get_os($ua);
-    return '&nbsp;&nbsp;<span class="useragent-info">( <img src="'. $imgurl.$browser[1] .'.svg">&nbsp;'. $browser[0] .'&nbsp;&nbsp;<img src="'. $imgurl.$os[1] .'.svg">&nbsp;'. $os[0] .' )</span>';
+  static $cache = array();
+  if(!akina_option('open_useragent')){
+    return '';
   }
-  return false;
+  $key = md5((string) $ua);
+  if (isset($cache[$key])) {
+    return $cache[$key];
+  }
+  $imgurl = 'https://cdn.jsdelivr.net/gh/moezx/cdn@3.2.7/img/Sakura/images/ua/svg/';
+  $browser = siren_get_browsers($ua);
+  $os = siren_get_os($ua);
+  $b_title = isset($browser[0]) ? $browser[0] : '';
+  $b_icon = isset($browser[1]) ? $browser[1] : '';
+  $o_title = isset($os[0]) ? $os[0] : '';
+  $o_icon = isset($os[1]) ? $os[1] : '';
+  $html = '&nbsp;&nbsp;<span class="useragent-info">( <img src="'. esc_url($imgurl . $b_icon . '.svg') .'" width="14" height="14" loading="lazy" alt="">&nbsp;<span class="ua-text">'. esc_html($b_title) .'&nbsp;&nbsp;</span><img src="'. esc_url($imgurl . $o_icon . '.svg') .'" width="14" height="14" loading="lazy" alt="">&nbsp;<span class="ua-text">'. esc_html($o_title) .'</span> )</span>';
+  $cache[$key] = $html;
+  return $html;
 }
 
 // UA 显示移动定制
 function mobile_get_useragent_icon($ua){
-  if(akina_option('open_useragent')){
-    $imgurl = 'https://cdn.jsdelivr.net/gh/moezx/cdn@3.2.7/img/Sakura/images/ua/svg/';
-    $browser = siren_get_browsers($ua);
-    $os = siren_get_os($ua);
-    return '<span class="useragent-info-m">( <img src="'. $imgurl.$browser[1] .'.svg">&nbsp;&nbsp;<img src="'. $imgurl.$os[1] .'.svg"> )</span>';
-  }
-  return false;
+  return siren_get_useragent($ua);
 }
 
 /*

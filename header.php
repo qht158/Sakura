@@ -9,7 +9,6 @@
  * @package Akina
  */
 ?>
-<?php header('X-Frame-Options: SAMEORIGIN'); ?>
 <!DOCTYPE html>
 <!-- 
 Theme by Mashiro
@@ -29,11 +28,13 @@ Theme by Mashiro
 <head>
 <meta charset="<?php bloginfo( 'charset' ); ?>">
 <!--<meta name="viewport" content="width=device-width, initial-scale=1">-->
-<meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=0" name="viewport">
+<meta content="width=device-width, initial-scale=1.0" name="viewport">
+<?php if ( ! defined( 'WPSEO_VERSION' ) && ! current_theme_supports( 'title-tag' ) ) : ?>
 <title itemprop="name"><?php global $page, $paged;wp_title( '-', true, 'right' );
 bloginfo( 'name' );$site_description = get_bloginfo( 'description', 'display' );
 if ( $site_description && ( is_home() || is_front_page() ) ) echo " - $site_description";if ( $paged >= 2 || $page >= 2 ) echo ' - ' . sprintf( __( 'page %s ','sakura'), max( $paged, $page ) );/*第 %s 页*/?>
 </title>
+<?php endif; ?>
 <?php
 if (akina_option('akina_meta') == true) {
 	$keywords = '';
@@ -58,8 +59,8 @@ if (akina_option('akina_meta') == true) {
 		$description = akina_option('akina_meta_description');
 	};
 ?>
-<meta name="description" content="<?php echo $description; ?>" />
-<meta name="keywords" content="<?php echo $keywords; ?>" />
+<meta name="description" content="<?php echo esc_attr($description); ?>" />
+<meta name="keywords" content="<?php echo esc_attr($keywords); ?>" />
 <?php } ?>
 <link rel="shortcut icon" href="<?php echo akina_option('favicon_link', ''); ?>"/> 
 <meta name="theme-color" content="#31363b">
@@ -72,9 +73,9 @@ if (!!window.ActiveXObject || "ActiveXObject" in window) { //is IE?
 </script>
 <?php if(akina_option('google_analytics_id', '')):?>
 <!-- Global site tag (gtag.js) - Google Analytics -->
-<script async src="https://www.googletagmanager.com/gtag/js?id=<?php echo akina_option('google_analytics_id', ''); ?>"></script>
+<script async src="<?php echo esc_url('https://www.googletagmanager.com/gtag/js?id=' . rawurlencode(akina_option('google_analytics_id', ''))); ?>"></script>
 <script>
-window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','<?php echo akina_option('google_analytics_id', ''); ?>');
+window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','<?php echo esc_js(akina_option('google_analytics_id', '')); ?>');
 </script>
 <?php endif; ?>
 </head>

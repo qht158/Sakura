@@ -24,7 +24,7 @@
 <div class="anim-icon" id="404" style="height: 66%;"></div>
 </div>
 <div class="err-button back">
-<a id="golast" href=javascript:history.go(-1);><?php _e('return to previous page','sakura');/*返回上一页*/?></a>
+<a id="golast" href="javascript:void(0);" onclick="history.back();return false;"><?php _e('return to previous page','sakura');/*返回上一页*/?></a>
 <a id="gohome" href="<?php bloginfo('url');?>"><?php _e('return to home page','sakura');/*返回主页*/?></a>  
 </div>
 <div style="display:block; width:284px;margin: auto;">

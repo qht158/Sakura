@@ -3336,10 +3336,10 @@ a.page-numbers {
 
 @media (max-width:480px) {
     .comment .info .useragent-info {
-        display: none
-    }
-    .comment .info .useragent-info-m {
         display: inline
+    }
+    .comment .info .useragent-info .ua-text {
+        display: none
     }
 }
 
@@ -8405,7 +8405,8 @@ td.hljs-ln-numbers {
     cursor: pointer
 }
 
-.menu-list li:hover {
+.menu-list li:hover,
+.menu-list li.selected {
     background-color: #fc3;
     color: #fff
 }

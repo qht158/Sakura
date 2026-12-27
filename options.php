@@ -156,7 +156,7 @@ function optionsframework_options()
         'name' => __('Change web background', 'sakura'), /*切换网页背景*/
         'desc' => __('The foreground switches the background of the webpage. There are 8 urls separated by commas. The order corresponds to the foreground scheme tool button position (the order of the buttons is from left to right, top to bottom). If no background is needed, fill in the corresponding position as none.<strong>Note: If the theme is updated from v3.2.3 and below, be sure to change the [Version Control] parameter under the [Other] tab of this configuration page to any new value!</strong>', 'sakura'), /*前台切换网页背景，共8个url，使用英文逗号分隔，顺序对应前台切换主题按钮位置（按钮顺序从左至右，从上至下）,如不需要背景则填写对应位置为none。<strong>注意：如果主题是从v3.2.3及以下更新过来的，请务必将本配置页的【其他】标签下的【版本控制】参数修改为任意新值！</strong>*/
         'id' => 'sakura_skin_bg',
-        'std' => 'none,https://cdn.jsdelivr.net/gh/spirit1431007/cdn@1.6/img/sakura.png,https://cdn.jsdelivr.net/gh/spirit1431007/cdn@1.6/img/plaid2dbf8.jpg,https://cdn.jsdelivr.net/gh/spirit1431007/cdn@1.6/img/star02.png,https://cdn.jsdelivr.net/gh/spirit1431007/cdn@1.6/img/kyotoanimation.png,https://cdn.jsdelivr.net/gh/spirit1431007/cdn@1.6/img/dot_orange.gif,https://api.mashiro.top/bing/,https://cdn.jsdelivr.net/gh/moezx/cdn@3.1.2/other-sites/api-index/images/me.png',
+        'std' => 'none,https://cdn.jsdelivr.net/gh/spirit1431007/cdn@1.6/img/sakura.png,https://cdn.jsdelivr.net/gh/spirit1431007/cdn@1.6/img/plaid2dbf8.jpg,https://cdn.jsdelivr.net/gh/spirit1431007/cdn@1.6/img/star02.png,https://cdn.jsdelivr.net/gh/spirit1431007/cdn@1.6/img/kyotoanimation.png,https://cdn.jsdelivr.net/gh/spirit1431007/cdn@1.6/img/dot_orange.gif,' . get_template_directory_uri() . '/images/hd.png,https://cdn.jsdelivr.net/gh/moezx/cdn@3.1.2/other-sites/api-index/images/me.png',
         'type' => 'textarea');
 
     $options[] = array(
@@ -885,16 +885,16 @@ function optionsframework_options()
 
     $options[] = array(
         'name' => __('Use the front-end library locally (lib.js、lib.css)', 'sakura'), /*本地调用前端库（lib.js、lib.css）*/
-        'desc' => __('The front-end library don\'t load from jsDelivr, not recommand', 'sakura'), /*前端库不走 jsDelivr，不建议启用*/
+        'desc' => __('Load lib.js and lib.css locally from the theme directory (default on). Uncheck to load the upstream CDN minified files.', 'sakura'), /*默认从主题本地目录加载 lib.js 和 lib.css；取消勾选则加载上游 CDN 压缩版*/
         'id' => 'jsdelivr_cdn_test',
-        'std' => '0',
+        'std' => '1',
         'type' => 'checkbox');
 
     $options[] = array(
         'name' => __('Use js and css file of the theme (sakura-app.js、style.css) locally', 'sakura'), /*本地调用主题 js、css 文件（sakura-app.js、style.css）*/
-        'desc' => __('The js and css files of the theme do not load from jsDelivr, please open when DIY', 'sakura'), /*主题的 js、css 文件不走 jsDelivr，DIY 时请开启*/
+        'desc' => __('Load sakura-app.js and style.css locally from the theme directory (default on). Uncheck to load the upstream CDN minified files.', 'sakura'), /*默认从主题本地目录加载 sakura-app.js 和 style.css；取消勾选则加载上游 CDN 压缩版*/
         'id' => 'app_no_jsdelivr_cdn',
-        'std' => '0',
+        'std' => '1',
         'type' => 'checkbox');
 
     //其他
@@ -1132,7 +1132,7 @@ function optionsframework_options()
         'name' => __('lazyload spinner', 'sakura'),
         'desc' => __('The placeholder to display when the image loads, fill in the image url', 'sakura'), /*图片加载时要显示的占位图，填写图片 url*/
         'id' => 'lazyload_spinner',
-        'std' => 'https://cdn.jsdelivr.net/gh/moezx/cdn@3.0.2/img/svg/loader/trans.ajax-spinner-preloader.svg',
+        'std' => 'data:image/svg+xml;charset=UTF-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2232%22%20height%3D%2232%22%20viewBox%3D%220%200%2032%2032%22%3E%3Ccircle%20cx%3D%2216%22%20cy%3D%2216%22%20r%3D%2212%22%20fill%3D%22none%22%20stroke%3D%22%23f0a500%22%20stroke-width%3D%223%22%20stroke-opacity%3D%22.45%22%2F%3E%3C%2Fsvg%3E',
         'type' => 'text');
 
     $options[] = array(

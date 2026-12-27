@@ -5,6 +5,10 @@ namespace Sakura\API;
 class Cache
 {
     public static function search_json() {
+        $cached = get_transient('sakura_live_search_index');
+        if (is_array($cached)) {
+            return $cached;
+        }
         global $more;
         $vowels = array("[", "{", "]", "}", "<", ">", "\r\n", "\r", "\n", "-", "'", '"', '`', " ", ":", ";", '\\', "  ", "toc");
         $regex = <<<EOS
@@ -59,7 +63,7 @@ EOS;
             );
         }
         if (akina_option('live_search_comment')) {
-            $comments = get_comments();
+            $comments = get_comments(array('number' => 500));
             foreach ($comments as $comment) {
                 $is_private = get_comment_meta($comment->comment_ID, '_private', true);
                 $output[] = array(
@@ -71,6 +75,7 @@ EOS;
                 );
             }
         }
+        set_transient('sakura_live_search_index', $output, HOUR_IN_SECONDS);
         return $output;
     }
 

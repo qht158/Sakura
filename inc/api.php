@@ -64,6 +64,14 @@ add_action('rest_api_init', function () {
     ));
 });
 
+function sakura_clear_live_search_cache() {
+    delete_transient('sakura_live_search_index');
+}
+add_action('save_post', 'sakura_clear_live_search_cache');
+add_action('deleted_post', 'sakura_clear_live_search_cache');
+add_action('comment_post', 'sakura_clear_live_search_cache');
+add_action('wp_set_comment_status', 'sakura_clear_live_search_cache');
+
 /**
  * Image uploader response
  */

@@ -197,7 +197,6 @@ function sakura_scripts()
         wp_enqueue_style('saukra_css', 'https://cdn.jsdelivr.net/gh/mashirozx/Sakura@' . SAKURA_VERSION . '/style.min.css', array(), SAKURA_VERSION);
         wp_enqueue_script('app', 'https://cdn.jsdelivr.net/gh/mashirozx/Sakura@' . SAKURA_VERSION . '/js/sakura-app.min.js', array(), SAKURA_VERSION, true);
     }
-    wp_enqueue_script('github_card', 'https://cdn.jsdelivr.net/github-cards/latest/widget.js', array(), SAKURA_VERSION, true);
 
     if (is_singular() && comments_open() && get_option('thread_comments')) {
         wp_enqueue_script('comment-reply');
@@ -414,12 +413,22 @@ function convertip($ip)
  * COMMENT FORMATTING
  *
  * 标准的 lazyload 输出头像
- * <?php echo str_replace( 'src=', 'src="https://cdn.jsdelivr.net/gh/moezx/cdn@3.0.1/img/svg/loader/index.ajax-spinner-preloader.svg" onerror="imgError(this,1)" data-src=', get_avatar( $comment->comment_author_email, '80', '', get_comment_author(), array( 'class' => array( 'lazyload' ) ) ) ); ?>
+ * <?php echo str_replace( 'src=', 'src="data:image/svg+xml;charset=UTF-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2232%22%20height%3D%2232%22%20viewBox%3D%220%200%2032%2032%22%3E%3Ccircle%20cx%3D%2216%22%20cy%3D%2216%22%20r%3D%2212%22%20fill%3D%22none%22%20stroke%3D%22%23f0a500%22%20stroke-width%3D%223%22%20stroke-opacity%3D%22.45%22%2F%3E%3C%2Fsvg%3E" onerror="imgError(this,1)" data-src=', get_avatar( $comment->comment_author_email, '80', '', get_comment_author(), array( 'class' => array( 'lazyload' ) ) ) ); ?>
  *
  * 如果不延时是这样的
  * <?php echo get_avatar( $comment->comment_author_email, '80', '', get_comment_author() ); ?>
  *
  */
+function sakura_spinner_svg()
+{
+    return 'data:image/svg+xml;charset=UTF-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2232%22%20height%3D%2232%22%20viewBox%3D%220%200%2032%2032%22%3E%3Ccircle%20cx%3D%2216%22%20cy%3D%2216%22%20r%3D%2212%22%20fill%3D%22none%22%20stroke%3D%22%23f0a500%22%20stroke-width%3D%223%22%20stroke-opacity%3D%22.45%22%2F%3E%3C%2Fsvg%3E';
+}
+
+function sakura_transparent_pixel()
+{
+    return 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
+}
+
 if (!function_exists('akina_comment_format')) {
     function akina_comment_format($comment, $args, $depth)
     {
@@ -430,7 +439,7 @@ if (!function_exists('akina_comment_format')) {
 				<div class="comment-arrow">
 					<div class="main shadow">
 						<div class="profile">
-							<a href="<?php comment_author_url();?>" target="_blank" rel="nofollow"><?php echo str_replace('src=', 'src="https://cdn.jsdelivr.net/gh/moezx/cdn@3.0.2/img/svg/loader/trans.ajax-spinner-preloader.svg" onerror="imgError(this,1)" data-src=', get_avatar($comment->comment_author_email, '80', '', get_comment_author(), array('class' => array('lazyload')))); ?></a>
+							<a href="<?php comment_author_url();?>" target="_blank" rel="nofollow"><?php echo str_replace('src=', 'src="' . sakura_spinner_svg() . '" onerror="imgError(this,1)" data-src=', get_avatar($comment->comment_author_email, '80', '', get_comment_author(), array('class' => array('lazyload')))); ?></a>
 						</div>
 						<div class="commentinfo">
 							<section class="commeta">
@@ -439,7 +448,7 @@ if (!function_exists('akina_comment_format')) {
 								</div>
 								<?php comment_reply_link(array_merge($args, array('depth' => $depth, 'max_depth' => $args['max_depth'])));?>
 								<div class="right">
-									<div class="info"><time datetime="<?php comment_date('Y-m-d');?>"><?php echo poi_time_since(strtotime($comment->comment_date_gmt), true); //comment_date(get_option('date_format'));  ?></time><?php echo siren_get_useragent($comment->comment_agent); ?><?php echo mobile_get_useragent_icon($comment->comment_agent); ?>&nbsp;<?php _e('Location', 'sakura'); /*来自*/?>: <?php echo convertip(get_comment_author_ip()); ?>
+									<div class="info"><time datetime="<?php comment_date('Y-m-d');?>"><?php echo poi_time_since(strtotime($comment->comment_date_gmt), true); //comment_date(get_option('date_format'));  ?></time><?php echo siren_get_useragent($comment->comment_agent); ?>&nbsp;<?php _e('Location', 'sakura'); /*来自*/?>: <?php echo convertip(get_comment_author_ip()); ?>
     									<?php if (current_user_can('manage_options') and (wp_is_mobile() == false)) {
             $comment_ID = $comment->comment_ID;
             $i_private = get_comment_meta($comment_ID, '_private', true);
@@ -522,8 +531,12 @@ function restyle_text($number)
 function set_post_views()
 {
     if (is_singular()) {
+        $ua = isset($_SERVER['HTTP_USER_AGENT']) ? (string) $_SERVER['HTTP_USER_AGENT'] : '';
+        if ($ua !== '' && preg_match('/bot|crawl|spider|slurp|bingpreview|facebookexternalhit|mediapartners|headless|lighthouse|wget|curl/i', $ua)) {
+            return;
+        }
         global $post;
-        $post_id = intval($post->ID);
+        $post_id = $post ? (int) $post->ID : 0;
         if ($post_id) {
             $views = (int) get_post_meta($post_id, 'views', true);
             if (!update_post_meta($post_id, 'views', ($views + 1))) {
@@ -537,20 +550,23 @@ add_action('get_header', 'set_post_views');
 
 function get_post_views($post_id)
 {
+    static $views_cache = array();
+    $post_id = (int) $post_id;
+    if (array_key_exists($post_id, $views_cache)) {
+        return $views_cache[$post_id];
+    }
     if (akina_option('statistics_api') == 'wp_statistics') {
         if (!function_exists('wp_statistics_pages')) {
-            return __('Please install pulgin <a href="https://wordpress.org/plugins/wp-statistics/" target="_blank">WP-Statistics</a>', 'sakura');
+            $result = __('Please install pulgin <a href="https://wordpress.org/plugins/wp-statistics/" target="_blank">WP-Statistics</a>', 'sakura');
         } else {
-            return restyle_text(wp_statistics_pages('total', 'uri', $post_id));
+            $result = restyle_text(wp_statistics_pages('total', 'uri', $post_id));
         }
     } else {
         $views = get_post_meta($post_id, 'views', true);
-        if ($views == '') {
-            return 0;
-        } else {
-            return restyle_text($views);
-        }
+        $result = ($views == '') ? 0 : restyle_text($views);
     }
+    $views_cache[$post_id] = $result;
+    return $result;
 }
 
 /*
@@ -560,21 +576,31 @@ add_action('wp_ajax_nopriv_specs_zan', 'specs_zan');
 add_action('wp_ajax_specs_zan', 'specs_zan');
 function specs_zan()
 {
-    global $wpdb, $post;
-    $id = $_POST["um_id"];
-    $action = $_POST["um_action"];
-    if ($action == 'ding') {
-        $specs_raters = get_post_meta($id, 'specs_zan', true);
-        $expire = time() + 99999999;
-        $domain = ($_SERVER['HTTP_HOST'] != 'localhost') ? $_SERVER['HTTP_HOST'] : false; // make cookies work with localhost
-        setcookie('specs_zan_' . $id, $id, $expire, '/', $domain, false);
-        if (!$specs_raters || !is_numeric($specs_raters)) {
-            update_post_meta($id, 'specs_zan', 1);
-        } else {
-            update_post_meta($id, 'specs_zan', ($specs_raters + 1));
-        }
-        echo get_post_meta($id, 'specs_zan', true);
+    $id = isset($_POST['um_id']) ? absint($_POST['um_id']) : 0;
+    $action = isset($_POST['um_action']) && is_string($_POST['um_action']) ? sanitize_key($_POST['um_action']) : '';
+    if ($id <= 0 || $action !== 'ding' || get_post_status($id) !== 'publish') {
+        status_header(400);
+        die;
     }
+    $rate_key = 'sakura_zan_rl_' . md5((string) get_the_user_ip());
+    $rate_count = (int) get_transient($rate_key);
+    if ($rate_count >= 30) {
+        status_header(429);
+        die;
+    }
+    set_transient($rate_key, $rate_count + 1, MINUTE_IN_SECONDS);
+
+    $specs_raters = get_post_meta($id, 'specs_zan', true);
+    $expire = time() + 99999999;
+    $host = parse_url(home_url(), PHP_URL_HOST);
+    $domain = ($host && $host !== 'localhost') ? $host : '';
+    setcookie('specs_zan_' . $id, (string) $id, $expire, '/', $domain, is_ssl(), true);
+    if (!$specs_raters || !is_numeric($specs_raters)) {
+        update_post_meta($id, 'specs_zan', 1);
+    } else {
+        update_post_meta($id, 'specs_zan', ((int) $specs_raters + 1));
+    }
+    echo (int) get_post_meta($id, 'specs_zan', true);
     die;
 }
 
@@ -596,7 +622,7 @@ function get_the_link_items($id = null)
                 $bookmark->link_image = 'https://view.moezx.cc/images/2017/12/30/Transparent_Akkarin.th.jpg';
             }
 
-            $output .= '<li class="link-item"><a class="link-item-inner effect-apollo" href="' . $bookmark->link_url . '" title="' . $bookmark->link_description . '" target="_blank" rel="friend"><img class="lazyload" onerror="imgError(this,1)" data-src="' . $bookmark->link_image . '" src="https://cdn.jsdelivr.net/gh/moezx/cdn@3.0.2/img/svg/loader/trans.ajax-spinner-preloader.svg"><span class="sitename">' . $bookmark->link_name . '</span><div class="linkdes">' . $bookmark->link_description . '</div></a></li>';
+            $output .= '<li class="link-item"><a class="link-item-inner effect-apollo" href="' . $bookmark->link_url . '" title="' . $bookmark->link_description . '" target="_blank" rel="friend"><img class="lazyload" onerror="imgError(this,1)" data-src="' . $bookmark->link_image . '" src="' . sakura_spinner_svg() . '"><span class="sitename">' . $bookmark->link_name . '</span><div class="linkdes">' . $bookmark->link_description . '</div></a></li>';
         }
         $output .= '</ul>';
     }
@@ -1022,8 +1048,9 @@ function comment_mail_notify($comment_id)
     </div>
 ';
         $message = convert_smilies($message);
-        $message = str_replace("{{", '<img src="https://cdn.jsdelivr.net/gh/moezx/cdn@2.9.4/img/bili/hd/ic_emoji_', $message);
-        $message = str_replace("}}", '.png" alt="emoji" style="height: 2em; max-height: 2em;">', $message);
+        $bili_smile_uri = get_template_directory_uri() . '/images/smilies/bili/';
+        $message = str_replace("{{", '<span style="display:inline-block;width:32px;height:32px;overflow:hidden;line-height:0;vertical-align:middle;"><img src="' . $bili_smile_uri, $message);
+        $message = str_replace("}}", '.png" alt="emoji" style="display:block;width:32px;height:auto;border:0;"></span>', $message);
 
         $message = str_replace('{UPLOAD}', 'https://i.loli.net/', $message);
         $message = str_replace('[/img][img]', '[/img^img]', $message);
@@ -1085,9 +1112,9 @@ function comment_picture_support($content)
     $content = str_replace('http://', 'https://', $content); // 干掉任何可能的 http
     $content = str_replace('{UPLOAD}', 'https://i.loli.net/', $content);
     $content = str_replace('[/img][img]', '[/img^img]', $content);
-    $content = str_replace('[img]', '<br><img src="https://cdn.jsdelivr.net/gh/moezx/cdn@3.0.2/img/svg/loader/trans.ajax-spinner-preloader.svg" data-src="', $content);
+    $content = str_replace('[img]', '<br><img src="' . sakura_spinner_svg() . '" data-src="', $content);
     $content = str_replace('[/img]', '" class="lazyload comment_inline_img" onerror="imgError(this)"><br>', $content);
-    $content = str_replace('[/img^img]', '" class="lazyload comment_inline_img" onerror="imgError(this)"><img src="https://cdn.jsdelivr.net/gh/moezx/cdn@3.0.2/img/svg/loader/trans.ajax-spinner-preloader.svg" data-src="', $content);
+    $content = str_replace('[/img^img]', '" class="lazyload comment_inline_img" onerror="imgError(this)"><img src="' . sakura_spinner_svg() . '" data-src="', $content);
     return $content;
 }
 add_filter('comment_text', 'comment_picture_support');
@@ -1098,7 +1125,7 @@ add_filter('comment_text', 'comment_picture_support');
 add_filter('smilies_src', 'custom_smilies_src', 1, 10);
 function custom_smilies_src($img_src, $img, $siteurl)
 {
-    return 'https://cdn.jsdelivr.net/gh/moezx/cdn@3.1.9/img/Sakura/images/smilies/' . $img;
+    return get_template_directory_uri() . '/images/smilies/' . $img;
 }
 // 简单遍历系统表情库，今后应考虑标识表情包名——使用增加的扩展名，同时保留原有拓展名
 // 还有一个思路是根据表情调用路径来判定<-- 此法最好！
@@ -1107,10 +1134,12 @@ function push_smilies()
 {
     global $wpsmiliestrans;
     $return_smiles = '';
+    $local_smiles = get_template_directory_uri() . '/images/smilies/';
+    $placeholder = sakura_transparent_pixel();
     foreach ((array) $wpsmiliestrans as $k => $v) {
         $Sname = str_replace(":", "", $k);
         $Svalue = $v;
-        $return_smiles = $return_smiles . '<span title="' . $Sname . '" onclick="grin(' . "'" . $Sname . "'" . ')"><img src="https://cdn.jsdelivr.net/gh/moezx/cdn@3.1.9/img/Sakura/images/smilies/' . $Svalue . '" /></span>';
+        $return_smiles = $return_smiles . '<span title="' . esc_attr($Sname) . '" onclick="grin(' . "'" . esc_js($Sname) . "'" . ')"><img src="' . esc_attr($placeholder) . '" data-src="' . esc_url($local_smiles . $Svalue) . '" /></span>';
     }
     return $return_smiles;
 }
@@ -1235,21 +1264,35 @@ function push_bili_smilies()
 {
     global $bilismiliestrans;
     $smiles_path = __DIR__ . "/images/smilies/bili/";
+    $bili_uri = get_template_directory_uri() . '/images/smilies/bili/';
     $name = array('baiyan', 'fadai', 'koubi', 'qinqin', 'weiqu', 'bishi', 'fanu', 'kun', 'se', 'weixiao', 'bizui', 'ganga', 'lengmo', 'shengbing', 'wunai', 'chan', 'guilian', 'liubixue', 'shengqi', 'xiaoku', 'daku', 'guzhang', 'liuhan', 'shuizhao', 'xieyanxiao', 'dalao', 'haixiu', 'liulei', 'sikao', 'yiwen', 'dalian', 'heirenwenhao', 'miantian', 'tiaokan', 'yun', 'dianzan', 'huaixiao', 'mudengkoudai', 'tiaopi', 'zaijian', 'doge', 'jingxia', 'nanguo', 'touxiao', 'zhoumei', 'facai', 'keai', 'outu', 'tuxue', 'zhuakuang');
+    $transient_key = 'sakura_bili_smile_heights';
+    $heights = get_transient($transient_key);
+    if (!is_array($heights) || count($heights) !== count($name)) {
+        $heights = array();
+        foreach ($name as $n) {
+            $img_size = @getimagesize($smiles_path . $n . ".png");
+            if (is_array($img_size) && !empty($img_size[1])) {
+                $heights[$n] = (int) $img_size[1];
+            }
+        }
+        set_transient($transient_key, $heights, DAY_IN_SECONDS);
+    }
     $return_smiles = '';
-    for ($i = 0; $i < count($name); $i++) {
-        $img_size = getimagesize($smiles_path . $name[$i] . ".png");
-        $img_height = $img_size["1"];
-        // 选择面版
-        $return_smiles = $return_smiles . '<span class="emotion-secter emotion-item emotion-select-parent" onclick="grin(' . "'" . $name[$i] . "'" . ',type = \'Math\')" style="background-image: url(https://cdn.jsdelivr.net/gh/moezx/cdn@2.9.4/img/bili/hd/ic_emoji_' . $name[$i] . '.png);"><div class="img emotion-select-child" style="background-image: url(https://cdn.jsdelivr.net/gh/moezx/cdn@2.9.4/img/bili/' . $name[$i] . '.png);
+    $bilismiliestrans = array();
+    foreach ($name as $n) {
+        if (!isset($heights[$n])) continue;
+        $img_height = (int) $heights[$n];
+        $sprite_url = esc_url($bili_uri . $n . '.png');
+        // 选择面板：未 hover 显示本地雪碧图首帧，hover 由 CSS 切换为动画雪碧子层
+        $return_smiles = $return_smiles . '<span class="emotion-secter emotion-item emotion-select-parent" onclick="grin(' . "'" . $n . "'" . ',type = \'Math\')" style="background-image: url(' . $sprite_url . ');background-size: 32px auto;background-position: center top;"><div class="img emotion-select-child" style="background-image: url(' . $sprite_url . ');
         animation-duration: ' . ($img_height / 32 * 40) . 'ms;
         animation-timing-function: steps(' . ($img_height / 32) . ');
         transform: translateY(-' . ($img_height - 32) . 'px);
         height: ' . $img_height . 'px;
         "></div></span>';
         // 正文转换
-        $bilismiliestrans['{{' . $name[$i] . '}}'] = '<span class="emotion-inline emotion-item"><img src="https://cdn.jsdelivr.net/gh/moezx/cdn@2.9.4/img/bili/' . $name[$i] . '.png" class="img" style="/*background-image: url();*/
-        animation-duration: ' . ($img_height / 32 * 40) . 'ms;
+        $bilismiliestrans['{{' . $n . '}}'] = '<span class="emotion-inline emotion-item"><img src="' . $sprite_url . '" class="img" style="animation-duration: ' . ($img_height / 32 * 40) . 'ms;
         animation-timing-function: steps(' . ($img_height / 32) . ');
         transform: translateY(-' . ($img_height - 32) . 'px);
         height: ' . $img_height . 'px;
@@ -1257,13 +1300,17 @@ function push_bili_smilies()
     }
     return $return_smiles;
 }
-push_bili_smilies();
 
 function bili_smile_filter($content)
 {
+    if (!is_string($content) || strpos($content, '{{') === false) {
+        return $content;
+    }
     global $bilismiliestrans;
-    $content = str_replace(array_keys($bilismiliestrans), $bilismiliestrans, $content);
-    return $content;
+    if (empty($bilismiliestrans)) {
+        push_bili_smilies();
+    }
+    return str_replace(array_keys($bilismiliestrans), $bilismiliestrans, $content);
 }
 add_filter('the_content', 'bili_smile_filter'); //替换文章关键词
 add_filter('comment_text', 'bili_smile_filter'); //替换评论关键词
@@ -1282,8 +1329,9 @@ add_filter('the_content_feed', 'featuredtoRSS');
 //
 function bili_smile_filter_rss($content)
 {
-    $content = str_replace("{{", '<img src="https://cdn.jsdelivr.net/gh/moezx/cdn@2.9.4/img/bili/hd/ic_emoji_', $content);
-    $content = str_replace("}}", '.png" alt="emoji" style="height: 2em; max-height: 2em;">', $content);
+    $bili_smile_uri = get_template_directory_uri() . '/images/smilies/bili/';
+    $content = str_replace("{{", '<span style="display:inline-block;width:32px;height:32px;overflow:hidden;line-height:0;vertical-align:middle;"><img src="' . $bili_smile_uri, $content);
+    $content = str_replace("}}", '.png" alt="emoji" style="display:block;width:32px;height:auto;border:0;"></span>', $content);
     $content = str_replace('[img]', '<img src="', $content);
     $content = str_replace('[/img]', '" style="display: block;margin-left: auto;margin-right: auto;">', $content);
     return $content;
@@ -1304,19 +1352,33 @@ add_filter('the_content_feed', 'toc_support');
 // 显示访客当前 IP
 function get_the_user_ip()
 {
-    if (!empty($_SERVER['HTTP_CLIENT_IP'])) {
-//check ip from share internet
-        $ip = $_SERVER['HTTP_CLIENT_IP'];
-    } elseif (!empty($_SERVER['HTTP_X_FORWARDED_FOR'])) {
-//to check ip is pass from proxy
-        $ip = $_SERVER['HTTP_X_FORWARDED_FOR'];
-    } else {
-        $ip = $_SERVER['REMOTE_ADDR'];
+    $ip = '';
+    if (!empty($_SERVER['HTTP_X_FORWARDED_FOR']) && is_string($_SERVER['HTTP_X_FORWARDED_FOR'])) {
+        $first_ip = trim(explode(',', $_SERVER['HTTP_X_FORWARDED_FOR'])[0]);
+        if (filter_var($first_ip, FILTER_VALIDATE_IP)) {
+            $ip = $first_ip;
+        }
+    }
+    if ($ip === '' && !empty($_SERVER['HTTP_CLIENT_IP']) && is_string($_SERVER['HTTP_CLIENT_IP'])) {
+        $client_ip = trim($_SERVER['HTTP_CLIENT_IP']);
+        if (filter_var($client_ip, FILTER_VALIDATE_IP)) {
+            $ip = $client_ip;
+        }
+    }
+    if ($ip === '' && !empty($_SERVER['REMOTE_ADDR'])) {
+        $remote_ip = trim($_SERVER['REMOTE_ADDR']);
+        if (filter_var($remote_ip, FILTER_VALIDATE_IP)) {
+            $ip = $remote_ip;
+        }
     }
     return apply_filters('wpb_get_ip', $ip);
 }
 
-add_shortcode('show_ip', 'get_the_user_ip');
+function sakura_show_ip_shortcode()
+{
+    return esc_html(get_the_user_ip());
+}
+add_shortcode('show_ip', 'sakura_show_ip_shortcode');
 
 /*歌词*/
 function hero_get_lyric()
@@ -1423,7 +1485,7 @@ function remove_dashboard()
         while (!$current_user->has_cap($menu[$page][1]) && next($menu)) {
             $page = key($menu);
         }
-        if (preg_match('#wp-admin/?(index.php)?$#', $_SERVER['REQUEST_URI']) &&
+        if (preg_match('#wp-admin/?(index.php)?$#', $_SERVER['REQUEST_URI'] ?? '') &&
             ('index.php' != $menu[$page][2])) {
             wp_redirect(get_option('siteurl') . '/wp-admin/profile.php');
         }
@@ -1494,7 +1556,6 @@ function admin_ini()
 {
     wp_enqueue_style('admin-styles-fix-icon', get_site_url() . '/wp-includes/css/dashicons.css');
     wp_enqueue_style('cus-styles-fit', get_template_directory_uri() . '/inc/css/dashboard-fix.css');
-    wp_enqueue_script('lazyload', 'https://cdn.jsdelivr.net/npm/lazyload@2.0.0-beta.2/lazyload.min.js');
 }
 add_action('admin_enqueue_scripts', 'admin_ini');
 
@@ -1502,7 +1563,6 @@ function custom_admin_js()
 {
     echo '<script>
     window.onload=function(){
-        lazyload();
 
         try{
             document.querySelector("#scheme-tip .notice-dismiss").addEventListener("click", function(){
@@ -1650,12 +1710,61 @@ function codecheese_register_post($sanitized_user_login, $user_email, $errors)
 function html_tag_parser($content)
 {
     if (!is_feed()) {
-        if (akina_option('lazyload') && akina_option('lazyload_spinner')) {
-            $content = preg_replace(
-                '/<img(.+)src=[\'"]([^\'"]+)[\'"](.*)>/i',
-                "<img $1 class=\"lazyload\" data-src=\"$2\" src=\"" . akina_option('lazyload_spinner') . "\" onerror=\"imgError(this)\" $3 >\n<noscript>$0</noscript>",
-                $content
-            );
+        if (akina_option('lazyload')) {
+            $spinner = sakura_spinner_svg();
+            $rewrite_img = function ($matches) use ($spinner) {
+                $original_tag = $matches[0];
+                $inner = preg_replace('/\s*\/\s*$/', '', substr($original_tag, 4, -1));
+                preg_match_all('/[a-zA-Z_:][a-zA-Z0-9_.:-]*(?:\s*=\s*(?:"[^"]*"|\'[^\']*\'|[^\s"\'>]+))?/s', $inner, $attr_tokens);
+                $attrs = array();
+                foreach ($attr_tokens[0] as $token) {
+                    $eq_pos = strpos($token, '=');
+                    if ($eq_pos === false) {
+                        $name = strtolower(trim($token));
+                        $value = '';
+                    } else {
+                        $name = strtolower(trim(substr($token, 0, $eq_pos)));
+                        $raw_value = trim(substr($token, $eq_pos + 1));
+                        if (strlen($raw_value) >= 2 && (($raw_value[0] === '"' && substr($raw_value, -1) === '"') || ($raw_value[0] === "'" && substr($raw_value, -1) === "'"))) {
+                            $value = substr($raw_value, 1, -1);
+                        } else {
+                            $value = $raw_value;
+                        }
+                    }
+                    $attrs[$name] = $value;
+                }
+                if (!isset($attrs['src']) || $attrs['src'] === '' || isset($attrs['data-src'])) {
+                    return $original_tag;
+                }
+                $src = $attrs['src'];
+                unset($attrs['src']);
+                if (isset($attrs['srcset'])) {
+                    $attrs['data-srcset'] = $attrs['srcset'];
+                    unset($attrs['srcset']);
+                }
+                $existing_class = isset($attrs['class']) ? trim($attrs['class']) : '';
+                $classes = $existing_class !== '' ? preg_split('/\s+/', $existing_class) : array();
+                if (!in_array('lazyload', $classes, true)) {
+                    $classes[] = 'lazyload';
+                }
+                $attrs['class'] = implode(' ', $classes);
+                $attrs['data-src'] = $src;
+                $attrs['src'] = $spinner;
+                $attrs['onerror'] = 'imgError(this)';
+                $new_tag = '<img';
+                foreach ($attrs as $attr_name => $attr_value) {
+                    $new_tag .= ' ' . $attr_name . '="' . esc_attr($attr_value) . '"';
+                }
+                $new_tag .= '>';
+                return $new_tag . '<noscript>' . $original_tag . '</noscript>';
+            };
+            $segments = preg_split('/(<noscript\b[^>]*>[\s\S]*?<\/noscript>)/i', $content, -1, PREG_SPLIT_DELIM_CAPTURE);
+            foreach ($segments as $seg_idx => $seg) {
+                if ($seg_idx % 2 === 0) {
+                    $segments[$seg_idx] = preg_replace_callback('/<img\b[^>]*>/i', $rewrite_img, $seg);
+                }
+            }
+            $content = implode('', $segments);
         }
 
         //Fancybox
@@ -1693,16 +1802,15 @@ function html_tag_parser($content)
         );
 
         //Github cards
-        $content = preg_replace(
-            '/\[github repo=[\'"]([^\'"]+)[\'"]\]/i',
-            '
-            <iframe frameborder="0" scrolling="0" allowtransparency="true"
-                    src="https://api.2heng.xin/github-card/?repo=$1"
-                    width="400" height="153"
-                    style="margin-left: 50%; transform: translateX(-50%);"></iframe>
-            ',
-            $content
-        );
+        $content = preg_replace_callback('/\[github repo=[\'"]([^\'"]+)[\'"]\]/i', function ($matches) {
+            $repo = trim($matches[1]);
+            if (!preg_match('/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/', $repo)) {
+                return $matches[0];
+            }
+            $repo_path = implode('/', array_map('rawurlencode', explode('/', $repo)));
+            $card_url = 'https://api.2heng.xin/github-card/?repo=' . $repo_path;
+            return '<iframe frameborder="0" scrolling="0" allowtransparency="true" loading="lazy" src="' . esc_url($card_url) . '" width="400" height="153" style="width:100%;max-width:400px;margin:0 auto;display:block;transform:none;"></iframe>';
+        }, $content);
     }
     //html tag parser for rss
     if (is_feed()) {
@@ -1774,12 +1882,24 @@ function change_avatar($avatar)
                 return '<img src="' . esc_url($img_url) . '" data-src="' . esc_url($img_url) . '" class="lazyload avatar avatar-24 photo" alt="😀" width="24" height="24" onerror="imgError(this,1)">';
             } elseif (akina_option('qq_avatar_link') == 'type_3') {
                 $default_url = 'https://q2.qlogo.cn/headimg_dl?dst_uin=' . $qq_number . '&spec=100';
-                $qqavatar = @file_get_contents('http://ptlogin2.qq.com/getface?appid=1006102&imgtype=3&uin=' . $qq_number);
-                $matches = array();
-                if (is_string($qqavatar)) {
-                    preg_match('/:\"([^\"]*)\"/i', $qqavatar, $matches);
+                $cache_key = 'sakura_qqface_url_' . $qq_number;
+                $cached_url = get_transient($cache_key);
+                if (is_string($cached_url) && $cached_url !== '') {
+                    $img_url = $cached_url;
+                } else {
+                    $response = wp_remote_get('http://ptlogin2.qq.com/getface?appid=1006102&imgtype=3&uin=' . $qq_number, array('timeout' => 3));
+                    $img_url = $default_url;
+                    if (!is_wp_error($response)) {
+                        $body = wp_remote_retrieve_body($response);
+                        if (is_string($body) && preg_match('/:\"([^\"]*)\"/i', $body, $matches) && !empty($matches[1])) {
+                            $candidate = str_replace('http://', 'https://', $matches[1]);
+                            if (filter_var($candidate, FILTER_VALIDATE_URL) && preg_match('#^https?://#i', $candidate)) {
+                                $img_url = $candidate;
+                            }
+                        }
+                    }
+                    set_transient($cache_key, $img_url, $img_url !== $default_url ? DAY_IN_SECONDS : 10 * MINUTE_IN_SECONDS);
                 }
-                $img_url = !empty($matches[1]) ? $matches[1] : $default_url;
                 return '<img src="' . esc_url($img_url) . '" data-src="' . esc_url($img_url) . '" class="lazyload avatar avatar-24 photo" alt="😀" width="24" height="24" onerror="imgError(this,1)">';
             } else {
                 $iv = str_repeat($sakura_privkey, 2);
@@ -1904,37 +2024,48 @@ function create_sakura_table()
 {
     global $wpdb, $sakura_image_array, $sakura_privkey;
     $sakura_table_name = $wpdb->base_prefix . 'sakura';
-    require_once ABSPATH . "wp-admin/includes/upgrade.php";
-    dbDelta("CREATE TABLE IF NOT EXISTS `" . $sakura_table_name . "` (
-        `mate_key` varchar(50) COLLATE utf8_bin NOT NULL,
-        `mate_value` text COLLATE utf8_bin NOT NULL,
-        PRIMARY KEY (`mate_key`)
-        ) ENGINE=MyISAM DEFAULT CHARSET=utf8 COLLATE=utf8_bin AUTO_INCREMENT=1 ;");
-    //default data
-    if (!$wpdb->get_var("SELECT COUNT(*) FROM $sakura_table_name WHERE mate_key = 'manifest_json'")) {
-        $manifest = array(
-            "mate_key" => "manifest_json",
-            "mate_value" => file_get_contents(get_template_directory() . "/manifest/manifest.json"),
-        );
-        $wpdb->insert($sakura_table_name, $manifest);
+    $schema_ver = '3';
+    if (get_option('sakura_db_schema_ver') !== $schema_ver) {
+        require_once ABSPATH . "wp-admin/includes/upgrade.php";
+        dbDelta("CREATE TABLE IF NOT EXISTS `" . $sakura_table_name . "` (
+            `mate_key` varchar(50) COLLATE utf8_bin NOT NULL,
+            `mate_value` text COLLATE utf8_bin NOT NULL,
+            PRIMARY KEY (`mate_key`)
+            ) ENGINE=MyISAM DEFAULT CHARSET=utf8 COLLATE=utf8_bin AUTO_INCREMENT=1 ;");
+        //default data
+        if (!$wpdb->get_var("SELECT COUNT(*) FROM $sakura_table_name WHERE mate_key = 'manifest_json'")) {
+            $manifest = array(
+                "mate_key" => "manifest_json",
+                "mate_value" => file_get_contents(get_template_directory() . "/manifest/manifest.json"),
+            );
+            $wpdb->insert($sakura_table_name, $manifest);
+        }
+        if (!$wpdb->get_var("SELECT COUNT(*) FROM $sakura_table_name WHERE mate_key = 'json_time'")) {
+            $time = array(
+                "mate_key" => "json_time",
+                "mate_value" => date("Y-m-d H:i:s", time()),
+            );
+            $wpdb->insert($sakura_table_name, $time);
+        }
+        if (!$wpdb->get_var("SELECT COUNT(*) FROM $sakura_table_name WHERE mate_key = 'privkey'")) {
+            $privkey = array(
+                "mate_key" => "privkey",
+                "mate_value" => wp_generate_password(8),
+            );
+            $wpdb->insert($sakura_table_name, $privkey);
+        }
+        update_option('sakura_db_schema_ver', $schema_ver, false);
     }
-    if (!$wpdb->get_var("SELECT COUNT(*) FROM $sakura_table_name WHERE mate_key = 'json_time'")) {
-        $time = array(
-            "mate_key" => "json_time",
-            "mate_value" => date("Y-m-d H:i:s", time()),
-        );
-        $wpdb->insert($sakura_table_name, $time);
+    $rows = (array) $wpdb->get_results("SELECT `mate_key`, `mate_value` FROM `{$sakura_table_name}` WHERE `mate_key` IN ('manifest_json', 'privkey')");
+    $sakura_image_array = '';
+    $sakura_privkey = '';
+    foreach ($rows as $row) {
+        if ($row->mate_key === 'manifest_json') {
+            $sakura_image_array = $row->mate_value;
+        } elseif ($row->mate_key === 'privkey') {
+            $sakura_privkey = $row->mate_value;
+        }
     }
-    if (!$wpdb->get_var("SELECT COUNT(*) FROM $sakura_table_name WHERE mate_key = 'privkey'")) {
-        $privkey = array(
-            "mate_key" => "privkey",
-            "mate_value" => wp_generate_password(8),
-        );
-        $wpdb->insert($sakura_table_name, $privkey);
-    }
-    //reduce sql query
-    $sakura_image_array = $wpdb->get_var("SELECT `mate_value` FROM  $sakura_table_name WHERE `mate_key`='manifest_json'");
-    $sakura_privkey = $wpdb->get_var("SELECT `mate_value` FROM  $sakura_table_name WHERE `mate_key`='privkey'");
 }
 add_action('after_setup_theme', 'create_sakura_table');
 

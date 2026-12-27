@@ -10,7 +10,7 @@ mashiro_global.variables = new function () {
 }
 mashiro_global.ini = new function () {
     this.normalize = function () { // initial functions when page first load (首次加载页面时的初始化函数)
-        lazyload();
+        reloadLazyload();
         social_share();
         post_list_show_animation();
         copy_code_block();
@@ -56,16 +56,22 @@ function removeCookie(name) {
 }
 
 function imgError(ele, type) {
-    switch (type) {
-        case 1:
-            ele.src = 'https://view.moezx.cc/images/2017/12/30/Transparent_Akkarin.th.jpg';
-            break;
-        case 2:
-            ele.src = 'https://gravatar.shino.cc/avatar/?s=80&d=mm&r=g';
-            break;
-        default:
-            ele.src = 'https://view.moezx.cc/images/2018/05/13/image-404.png';
+    ele.onerror = null;
+    ele.src = mashiro_option.template_url + '/images/avatar.jpg';
+}
+
+function reloadLazyload() {
+    if (window._sakuraLazyLoad) {
+        window._sakuraLazyLoad.destroy();
     }
+    window._sakuraLazyLoad = lazyload();
+}
+
+function loadEmotionPanelImages() {
+    document.querySelectorAll('.emotion-box img[data-src]').forEach(function (img) {
+        img.src = img.getAttribute('data-src');
+        img.removeAttribute('data-src');
+    });
 }
 
 function post_list_show_animation() {
@@ -210,8 +216,8 @@ function attach_image() {
                     }, 1000);
                     if (res.status == 200) {
                         var get_the_url = res.proxy;
-                        $('#upload-img-show').append('<img class="lazyload upload-image-preview" src="https://cdn.jsdelivr.net/gh/moezx/cdn@3.0.2/img/svg/loader/trans.ajax-spinner-preloader.svg" data-src="' + get_the_url + '" onclick="window.open(\'' + get_the_url + '\')" onerror="imgError(this)" />');
-                        lazyload();
+                        $('#upload-img-show').append('<img class="lazyload upload-image-preview" src="data:image/svg+xml;charset=UTF-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2232%22%20height%3D%2232%22%20viewBox%3D%220%200%2032%2032%22%3E%3Ccircle%20cx%3D%2216%22%20cy%3D%2216%22%20r%3D%2212%22%20fill%3D%22none%22%20stroke%3D%22%23f0a500%22%20stroke-width%3D%223%22%20stroke-opacity%3D%22.45%22%2F%3E%3C%2Fsvg%3E" data-src="' + get_the_url + '" onclick="window.open(\'' + get_the_url + '\')" onerror="imgError(this)" />');
+                        reloadLazyload();
                         addComment.createButterbar("图片上传成功~<br>Uploaded successfully~");
                         grin(get_the_url, type = 'Img');
                     } else {
@@ -330,50 +336,51 @@ function checkBgImgCookie() {
     }
 }
 
-function checkDarkModeCookie() {
-    var dark = getCookie("dark"),
-        today = new Date(),
-        hour = today.getHours();
-        if ((!dark && (hour > 21 || hour < 7) ) || (dark == '1' && (hour >= 22 || hour <= 6))) {
-            setTimeout(function () {
-                $("#dark-bg").click();
-            }, 100);
-            $("#moblieDarkLight").html('<i class="fa fa-sun-o" aria-hidden="true"></i>');
-            console.log('夜间模式开启');
-        } else {
-            if (document.body.clientWidth > 860) {
-                setTimeout(function () {
-                    checkBgImgCookie();
-                }, 100);
-            } else {
-                $("html").css("background", "unset");
-                $("body").removeClass("dark");
-                $("#moblieDarkLight").html('<i class="fa fa-moon-o" aria-hidden="true"></i>');
-                setCookie("dark", "0", 0.33);
-            }
-            console.log('夜间模式关闭');
+function applyDarkModeUI(isDark, persist) {
+    if (isDark) {
+        $("html").css("background", "#31363b");
+        $("body").addClass("dark");
+        $("#moblieDarkLight").html('<i class="fa fa-sun-o" aria-hidden="true"></i>');
+    } else {
+        $("html").css("background", "unset");
+        $("body").removeClass("dark");
+        $("#moblieDarkLight").html('<i class="fa fa-moon-o" aria-hidden="true"></i>');
+    }
+    $("#dark-bg").toggleClass("selected", !!isDark);
+    if (persist) {
+        setCookie("dark", isDark ? "1" : "0", 0.33);
     }
 }
-if (!getCookie("darkcache") && (new Date().getHours() > 21 || new Date().getHours() < 7)) {
-    removeCookie("dark");
-    setCookie("darkcache", "cached", 0.4);
+
+function checkDarkModeCookie() {
+    var dark = getCookie("dark"),
+        hour = new Date().getHours(),
+        isNight = (hour >= 22 || hour <= 6);
+    if (dark === '1') {
+        applyDarkModeUI(true, false);
+    } else if (dark === '0') {
+        if (document.body.clientWidth > 860) {
+            checkBgImgCookie();
+        }
+        applyDarkModeUI(false, true);
+    } else {
+        if (isNight) {
+            applyDarkModeUI(true, false);
+        } else {
+            if (document.body.clientWidth > 860) {
+                checkBgImgCookie();
+                removeCookie("dark");
+            }
+            applyDarkModeUI(false, false);
+        }
+    }
 }
 setTimeout(function() {
     checkDarkModeCookie();
 }, 100);
 
 function mobile_dark_light() {
-    if ($("body").hasClass("dark")) {
-        $("html").css("background", "unset");
-        $("body").removeClass("dark");
-        $("#moblieDarkLight").html('<i class="fa fa-moon-o" aria-hidden="true"></i>');
-        setCookie("dark", "0", 0.33);
-    } else {
-        $("html").css("background", "#31363b");
-        $("#moblieDarkLight").html('<i class="fa fa-sun-o" aria-hidden="true"></i>');
-        $("body").addClass("dark");
-        setCookie("dark", "1", 0.33);
-    }
+    applyDarkModeUI(!$("body").hasClass("dark"), true);
 }
 
 function no_right_click() {
@@ -402,11 +409,13 @@ $(document).ready(function () {
                     $("html").css("background", "#31363b");
                     $(".site-content").css("background-color", "#fff");
                     $("body").addClass("dark");
+                    $("#dark-bg").addClass("selected");
                     setCookie("dark", "1", 0.33);
                 } else{
                     $("html").css("background", "unset");
                     $("body").removeClass("dark");
                     $(".site-content").css("background-color", "rgba(255, 255, 255, .8)");
+                    $("#dark-bg").removeClass("selected");
                     setCookie("dark", "0", 0.33);
                     setCookie("bgImgSetting", tagid, 30);
                 }
@@ -496,7 +505,7 @@ function timeSeriesReload(flag) {
             $(this).next().slideToggle(400);
             return false;
         });
-        lazyload();
+        reloadLazyload();
     } else {
         (function () {
             $('#al_expand_collapse,#archives span.al_mon').css({
@@ -624,12 +633,21 @@ function copy_code_block() {
         $(block).attr({
             id: 'hljs-' + i
         });
-        $(this).after('<a class="copy-code" href="javascript:" data-clipboard-target="#hljs-' + i + '" title="拷贝代码"><i class="fa fa-clipboard" aria-hidden="true"></i></a>');
+        if (!$(this).next('.copy-code').length) {
+            $(this).after('<a class="copy-code" href="javascript:" data-clipboard-target="#hljs-' + i + '" title="拷贝代码"><i class="fa fa-clipboard" aria-hidden="true"></i></a>');
+        }
     });
-    var clipboard = new ClipboardJS('.copy-code');
+    if (window._sakuraClipboard) {
+        window._sakuraClipboard.destroy();
+    }
+    window._sakuraClipboard = new ClipboardJS('.copy-code');
 }
 
 function tableOfContentScroll(flag) {
+    if (window._sakuraTocActive && window.tocbot) {
+        try { tocbot.destroy(); } catch (e) {}
+        window._sakuraTocActive = false;
+    }
     if (document.body.clientWidth <= 1200) {
         return;
     } else if ($("div").hasClass("have-toc") == false && $("div").hasClass("has-toc") == false) {
@@ -639,8 +657,9 @@ function tableOfContentScroll(flag) {
             var id = 1,
                 heading_fix = mashiro_option.entry_content_theme == "sakura" ? $("article").hasClass("type-post") ? $("div").hasClass("pattern-attachment-img") ? -75 : 200 : 375 : window.innerHeight / 2;
             $(".entry-content , .links").children("h1,h2,h3,h4,h5").each(function () {
-                var hyphenated = "toc-head-" + id;
-                this.id = hyphenated;
+                if (!this.id) {
+                    this.id = "toc-head-" + id;
+                }
                 id++;
             });
             tocbot.init({
@@ -649,6 +668,7 @@ function tableOfContentScroll(flag) {
                 headingSelector: 'h1, h2, h3, h4, h5',
                 headingsOffset: heading_fix - window.innerHeight / 2,
             });
+            window._sakuraTocActive = true;
         }
     }
 }
@@ -666,7 +686,7 @@ var pjaxInit = function () {
     try {
         getqqinfo();
     } catch (e) {};
-    lazyload();
+    reloadLazyload();
     $("#to-load-aplayer").click(function () {
         try {
             reloadHermit();
@@ -680,12 +700,6 @@ var pjaxInit = function () {
     }
     $('.iconflat').css('width', '50px').css('height', '50px');
     $('.openNav').css('height', '50px');
-    $("#bg-next").click(function () {
-        nextBG();
-    });
-    $("#bg-pre").click(function () {
-        preBG();
-    });
     smileBoxToggle();
     timeSeriesReload();
     add_copyright();
@@ -727,6 +741,7 @@ POWERMODE.shake = false;
 document.body.addEventListener('input', POWERMODE);
 
 function motionSwitch(ele) {
+    loadEmotionPanelImages();
     var motionEles = [".bili", ".menhera", ".tieba"];
     for (var i in motionEles) {
         $(motionEles[i] + '-bar').removeClass("on-hover");
@@ -748,6 +763,7 @@ function smileBoxToggle() {
             $(".emotion-toggle-off").toggle(0);
             $(".emotion-toggle-on").toggle(0);
             $(".emotion-box").toggle(160);
+            loadEmotionPanelImages();
         });
     });
 }
@@ -1055,7 +1071,7 @@ setTimeout(function () {
 
 function load_bangumi() {
     if ($("section").hasClass("bangumi")) {
-        $('body').on('click', '#bangumi-pagination a', function () {
+        $('body').off('click.sirenBangumi', '#bangumi-pagination a').on('click.sirenBangumi', '#bangumi-pagination a', function () {
             $("#bangumi-pagination a").addClass("loading").text("");
             var xhr = new XMLHttpRequest();
             xhr.open('POST', this.href + "&_wpnonce=" + Poi.nonce, true);
@@ -1457,6 +1473,9 @@ var home = location.href,
                 $('.js-toggle-search').toggleClass('is-active');
                 $('.js-search').toggleClass('is-visible');
                 $('html').css('overflow-y', 'hidden');
+                if ($('.js-search').hasClass('is-visible')) {
+                    $('.js-search .text-input').focus();
+                }
                 if (mashiro_option.live_search) {
                     var QueryStorage = [];
                     search_a(Poi.api + "sakura/v1/cache_search/json?_wpnonce=" + Poi.nonce);
@@ -1466,7 +1485,7 @@ var home = location.href,
                         Record = list.innerHTML,
                         searchFlag = null;
                     otxt.oninput = function () {
-                        if (searchFlag = null) {
+                        if (searchFlag) {
                             clearTimeout(searchFlag);
                         }
                         searchFlag = setTimeout(function () {
@@ -1476,23 +1495,35 @@ var home = location.href,
                     };
 
                     function search_a(val) {
-                        if (sessionStorage.getItem('search') != null) {
-                            QueryStorage = JSON.parse(sessionStorage.getItem('search'));
-                            query(QueryStorage, $("#search-input").val(), Record);
-                            div_href();
-                        } else {
-                            var _xhr = new XMLHttpRequest();
-                            _xhr.open("GET", val, true)
-                            _xhr.send();
-                            _xhr.onreadystatechange = function () {
-                                if (_xhr.readyState == 4 && _xhr.status == 200) {
-                                    json = _xhr.responseText;
-                                    if (json != "") {
-                                        sessionStorage.setItem('search', json);
-                                        QueryStorage = JSON.parse(json);
-                                        query(QueryStorage, otxt.value, Record);
-                                        div_href();
+                        var cachedJson = null;
+                        try {
+                            cachedJson = sessionStorage.getItem('search');
+                        } catch (e) {}
+                        if (cachedJson != null) {
+                            try {
+                                QueryStorage = JSON.parse(cachedJson);
+                                query(QueryStorage, $("#search-input").val(), Record);
+                                div_href();
+                                return;
+                            } catch (e) {}
+                        }
+                        var _xhr = new XMLHttpRequest();
+                        _xhr.open("GET", val, true)
+                        _xhr.send();
+                        _xhr.onreadystatechange = function () {
+                            if (_xhr.readyState == 4 && _xhr.status == 200) {
+                                var jsonText = _xhr.responseText;
+                                if (jsonText != "") {
+                                    try {
+                                        sessionStorage.setItem('search', jsonText);
+                                    } catch (e) {}
+                                    try {
+                                        QueryStorage = JSON.parse(jsonText);
+                                    } catch (e) {
+                                        return;
                                     }
+                                    query(QueryStorage, otxt.value, Record);
+                                    div_href();
                                 }
                             }
                         }
@@ -1511,13 +1542,14 @@ var home = location.href,
                     }
 
                     function Cx(arr, q) {
-                        q = q.replace(q, "^(?=.*?" + q + ").+$").replace(/\s/g, ")(?=.*?");
-                        i = arr.filter(
-                            v => Object.values(v).some(
-                                v => new RegExp(q + '').test(v)
-                            )
-                        );
-                        return i;
+                        var terms = (q || '').toLowerCase().split(/\s+/).filter(Boolean);
+                        if (!terms.length) return [];
+                        return arr.filter(function (item) {
+                            var values = Object.values(item).map(function (v) { return String(v).toLowerCase(); });
+                            return terms.every(function (term) {
+                                return values.some(function (val) { return val.indexOf(term) !== -1; });
+                            });
+                        });
                     }
 
                     function div_href() {
@@ -1531,14 +1563,15 @@ var home = location.href,
                     }
 
                     function search_result(keyword, link, fa, title, iconfont, comments, text) {
-                        if (keyword) {
-                            var s = keyword.trim().split(" "),
-                                a = title.indexOf(s[s.length - 1]),
-                                b = text.indexOf(s[s.length - 1]);
+                        if (keyword && keyword.trim()) {
+                            var s = keyword.trim().split(/\s+/),
+                                lastWord = s[s.length - 1],
+                                a = title.indexOf(lastWord),
+                                b = text.indexOf(lastWord);
                             title = a < 60 ? title.slice(0, 80) : title.slice(a - 30, a + 30);
-                            title = title.replace(s[s.length - 1], '<mark class="search-keyword"> ' + s[s.length - 1].toUpperCase() + ' </mark>');
+                            title = title.replace(lastWord, function (m) { return '<mark class="search-keyword"> ' + m.toUpperCase() + ' </mark>'; });
                             text = b < 60 ? text.slice(0, 80) : text.slice(b - 30, b + 30);
-                            text = text.replace(s[s.length - 1], '<mark class="search-keyword"> ' + s[s.length - 1].toUpperCase() + ' </mark>');
+                            text = text.replace(lastWord, function (m) { return '<mark class="search-keyword"> ' + m.toUpperCase() + ' </mark>'; });
                         }
                         return '<div class="ins-selectable ins-search-item" href="' + link + '"><header><i class="fa fa-' + fa + '" aria-hidden="true"></i>' + title + '<i class="iconfont icon-' + iconfont + '"> ' + comments + '</i>' + '</header><p class="ins-search-preview">' + text + '</p></div>';
                     }
@@ -1555,8 +1588,9 @@ var home = location.href,
                             D = "</section>",
                             E = "</header>",
                             C = Cx(B, A.trim());
-                        for (x = 0; x < Object.keys(C).length; x++) {
-                            H = C[x];
+                        var cKeys = Object.keys(C);
+                        for (x = 0; x < cKeys.length; x++) {
+                            H = C[cKeys[x]];
                             switch (v = H.type) {
                                 case "post":
                                     w = w + search_result(A, H.link, "file", H.title, "mark", H.comments, H.text);
@@ -1651,7 +1685,7 @@ var home = location.href,
                         $("#main").append(result.fadeIn(500));
                         $("#pagination a").removeClass("loading").text("Previous");
                         $('#add_post span').removeClass("loading").text("");
-                        lazyload();
+                        reloadLazyload();
                         post_list_show_animation();
                         if (nextHref != undefined) {
                             $("#pagination a").attr("href", nextHref);
@@ -1709,7 +1743,7 @@ var home = location.href,
                             }
                         }
                         t.createButterbar("提交成功(Succeed)");
-                        lazyload();
+                        reloadLazyload();
                         code_highlight_style();
                         click_to_view_image();
                         clean_upload_images();
@@ -1787,7 +1821,6 @@ var home = location.href,
             $body = (window.opera) ? (document.compatMode == "CSS1Compat" ? $('html') : $('body')) : $('html,body');
             $('body').on('click', '#comments-navi a', function (e) {
                 e.preventDefault();
-                var path = $(this)[0].pathname;
                 $.ajax({
                     type: "GET",
                     url: $(this).attr('href'),
@@ -1806,12 +1839,7 @@ var home = location.href,
                         $('#loading-comments').slideUp('fast');
                         $('#loading-comments').after(result.fadeIn(500));
                         $('ul.commentwrap').after(nextlink);
-                        lazyload();
-                        if (window.gtag) {
-                            gtag('config', Poi.google_analytics_id, {
-                                'page_path': path
-                            });
-                        }
+                        reloadLazyload();
                         code_highlight_style();
                         click_to_view_image();
                     }
@@ -1915,10 +1943,10 @@ $(function () {
                     $.getScript("//static.duoshuo.com/embed.js");
                 }
             }
-        }).on('pjax:end', function() {
-            if (window.gtag){
+        }).on('pjax:complete', function() {
+            if (Poi.google_analytics_id && typeof window.gtag === 'function') {
                 gtag('config', Poi.google_analytics_id, {
-                    'page_path': window.location.pathname
+                    'page_path': location.pathname + location.search
                 });
             }
         }).on('submit', '.search-form,.s-search', function (event) {
