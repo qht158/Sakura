@@ -15,6 +15,7 @@ show_admin_bar(false);
  * 视频
  */
 function bgvideo(){
+  $dis = '';
   if(!akina_option('focus_amv') || akina_option('focus_height')) $dis = 'display:none;';
   $html = '<div id="video-container" style="'.$dis.'">'; 
   $html .= '<video id="bgvideo" class="video" video-name="" src="" width="auto" preload="auto"></video>';
@@ -152,7 +153,7 @@ if(!function_exists('siren_ajax_comment_err')) {
 }
 // 机器评论验证
 function siren_robot_comment(){
-  if ( !$_POST['no-robot'] && !is_user_logged_in()) {
+  if ( empty($_POST['no-robot']) && !is_user_logged_in()) {
      siren_ajax_comment_err('上车请刷卡。<br>Please comfirm you are not a robot.');
   }
 }
@@ -225,7 +226,7 @@ add_action('wp_ajax_ajax_comment', 'siren_ajax_comment_callback');
 if(akina_option('exlogin_url')){
   add_action('login_enqueue_scripts','login_protection');
   function login_protection(){
-    if($_GET['word'] != 'press'){
+    if(($_GET['word'] ?? '') !== 'press'){
       $admin_url = akina_option('exlogin_url');
       wp_redirect( $admin_url );
       exit;
@@ -296,7 +297,7 @@ function the_headPattern(){
   $t = ''; // 标题
   $full_image_url = wp_get_attachment_image_src(get_post_thumbnail_id(get_the_ID()), 'full');
   if(is_single()){
-    $full_image_url = $full_image_url[0];
+    $full_image_url = is_array($full_image_url) && isset($full_image_url[0]) ? $full_image_url[0] : false;
     if (have_posts()) : while (have_posts()) : the_post();
     $center = 'single-center';
     $header = 'single-header';
@@ -311,7 +312,7 @@ function the_headPattern(){
     $t .= '<p class="entry-census"><span><a href="'. esc_url(get_author_posts_url(get_the_author_meta('ID'),get_the_author_meta( 'user_nicename' ))) .'"><img src="'. get_avatar_url( get_the_author_meta('ID'), 64 )/*$ava*/ .'"></a></span><span><a href="'. esc_url(get_author_posts_url(get_the_author_meta('ID'),get_the_author_meta( 'user_nicename' ))) .'">'. get_the_author() .'</a></span><span class="bull">·</span>'. poi_time_since(get_post_time('U', true),false,true) .'<span class="bull">·</span>'. get_post_views(get_the_ID()) .' '._n("View","Views",get_post_views(get_the_ID()),"sakura")/*次阅读*/.$edit_this_post_link.'</p>';
     endwhile; endif;
   }elseif(is_page()){
-    $full_image_url = $full_image_url[0];
+    $full_image_url = is_array($full_image_url) && isset($full_image_url[0]) ? $full_image_url[0] : false;
     $t .= the_title( '<h1 class="entry-title">', '</h1>', false);
   }elseif(is_archive()){
     $full_image_url = z_taxonomy_image_url();
@@ -350,8 +351,8 @@ function the_video_headPattern_hls(){
     }
 
   if(is_single()){
-    $full_image_url = $full_image_url[0];
-    $thubm_image_url = $thubm_image_url[0];
+    $full_image_url = is_array($full_image_url) && isset($full_image_url[0]) ? $full_image_url[0] : false;
+    $thubm_image_url = is_array($thubm_image_url) && isset($thubm_image_url[0]) ? $thubm_image_url[0] : get_random_bg_url();
     if (have_posts()) : while (have_posts()) : the_post();
     $center = 'single-center';
     $header = 'single-header';
@@ -366,8 +367,8 @@ function the_video_headPattern_hls(){
     $t .= '<p class="entry-census"><span><a href="'. esc_url(get_author_posts_url(get_the_author_meta('ID'),get_the_author_meta( 'user_nicename' ))) .'"><img src="'. get_avatar_url( get_the_author_meta('ID'), 64 )/*$ava*/ .'"></a></span><span><a href="'. esc_url(get_author_posts_url(get_the_author_meta('ID'),get_the_author_meta( 'user_nicename' ))) .'">'. get_the_author() .'</a></span><span class="bull">·</span>'. poi_time_since(get_post_time('U', true),false,true) .'<span class="bull">·</span>'. get_post_views(get_the_ID()) .' '._n("View","Views",get_post_views(get_the_ID()),"sakura")/*次阅读*/.$edit_this_post_link.'</p>';
     endwhile; endif;
   }elseif(is_page()){
-    $full_image_url = $full_image_url[0];
-    $thubm_image_url = $thubm_image_url[0];
+    $full_image_url = is_array($full_image_url) && isset($full_image_url[0]) ? $full_image_url[0] : false;
+    $thubm_image_url = is_array($thubm_image_url) && isset($thubm_image_url[0]) ? $thubm_image_url[0] : get_random_bg_url();
     $t .= the_title( '<h1 class="entry-title">', '</h1>', false);
   }elseif(is_archive()){
     $full_image_url = z_taxonomy_image_url();
@@ -418,8 +419,8 @@ function the_video_headPattern_normal(){
     }
 
   if(is_single()){
-    $full_image_url = $full_image_url[0];
-    $thubm_image_url = $thubm_image_url[0];
+    $full_image_url = is_array($full_image_url) && isset($full_image_url[0]) ? $full_image_url[0] : false;
+    $thubm_image_url = is_array($thubm_image_url) && isset($thubm_image_url[0]) ? $thubm_image_url[0] : get_random_bg_url();
     if (have_posts()) : while (have_posts()) : the_post();
     $center = 'single-center';
     $header = 'single-header';
@@ -434,8 +435,8 @@ function the_video_headPattern_normal(){
     $t .= '<p class="entry-census"><span><a href="'. esc_url(get_author_posts_url(get_the_author_meta('ID'),get_the_author_meta( 'user_nicename' ))) .'"><img src="'. get_avatar_url( get_the_author_meta('ID'), 64 )/*$ava*/ .'"></a></span><span><a href="'. esc_url(get_author_posts_url(get_the_author_meta('ID'),get_the_author_meta( 'user_nicename' ))) .'">'. get_the_author() .'</a></span><span class="bull">·</span>'. poi_time_since(get_post_time('U', true),false,true) .'<span class="bull">·</span>'. get_post_views(get_the_ID()) .' '._n("View","Views",get_post_views(get_the_ID()),"sakura")/*次阅读*/.$edit_this_post_link.'</p>';
     endwhile; endif;
   }elseif(is_page()){
-    $full_image_url = $full_image_url[0];
-    $thubm_image_url = $thubm_image_url[0];
+    $full_image_url = is_array($full_image_url) && isset($full_image_url[0]) ? $full_image_url[0] : false;
+    $thubm_image_url = is_array($thubm_image_url) && isset($thubm_image_url[0]) ? $thubm_image_url[0] : get_random_bg_url();
     $t .= the_title( '<h1 class="entry-title">', '</h1>', false);
   }elseif(is_archive()){
     $full_image_url = z_taxonomy_image_url();
@@ -484,7 +485,7 @@ function header_user_menu(){
       <img class="faa-spin animated-hover" src="<?php echo get_avatar_url( $current_user->ID, 64 );/*$ava;*/ ?>" width="30" height="30">
       <div class="header-user-menu">
         <div class="herder-user-name">Signed in as 
-          <div class="herder-user-name-u"><?php echo $current_user->display_name; ?></div>
+          <div class="herder-user-name-u"><?php echo esc_html($current_user->display_name); ?></div>
         </div>
         <div class="user-menu-option">
           <?php if (current_user_can('level_10')) { ?>
@@ -498,15 +499,18 @@ function header_user_menu(){
     </div>
   <?php
   }else{ 
+    if (!apply_filters('sakura_show_guest_login_avatar', true)) {
+      return;
+    }
     $ava = 'https://cdn.jsdelivr.net/gh/moezx/cdn@3.1.9/img/Sakura/images/none.png';
     $login_url = akina_option('exlogin_url') ? akina_option('exlogin_url') : get_bloginfo('url').'/wp-login.php';
   ?>
   <div class="header-user-avatar">
-    <a href="<?php echo $login_url; ?>">
-      <img class="faa-shake animated-hover" src="<?php echo $ava; ?>" width="30" height="30">
+    <a href="<?php echo esc_url($login_url); ?>">
+      <img class="faa-shake animated-hover" src="<?php echo esc_url($ava); ?>" width="30" height="30">
     </a>
     <div class="header-user-menu">
-      <div class="herder-user-name no-logged">Whether to <a href="<?php echo $login_url; ?>" target="_blank" style="color:#333;font-weight:bold;text-decoration:none">log in</a> now?
+      <div class="herder-user-name no-logged">Whether to <a href="<?php echo esc_url($login_url); ?>" target="_blank" style="color:#333;font-weight:bold;text-decoration:none">log in</a> now?
       </div>
     </div>
   </div>
@@ -526,7 +530,7 @@ function get_prev_thumbnail_url() {
     return get_random_bg_url(); // 首页图
   } else if ( has_post_thumbnail($prev_post->ID) ) { 
     $img_src = wp_get_attachment_image_src( get_post_thumbnail_id( $prev_post->ID ), 'large'); 
-    return $img_src[0]; // 特色图
+    return is_array($img_src) && isset($img_src[0]) ? $img_src[0] : get_random_bg_url(); // 特色图
   } 
   else { 
     $content = $prev_post->post_content; 
@@ -543,9 +547,12 @@ function get_prev_thumbnail_url() {
 // 下一篇
 function get_next_thumbnail_url() { 
   $next_post = get_next_post(); 
+  if (!$next_post) {
+    return get_random_bg_url();
+  }
   if ( has_post_thumbnail($next_post->ID) ) { 
     $img_src = wp_get_attachment_image_src( get_post_thumbnail_id( $next_post->ID ), 'large'); 
-    return $img_src[0]; 
+    return is_array($img_src) && isset($img_src[0]) ? $img_src[0] : get_random_bg_url();
   } 
   else { 
     $content = $next_post->post_content; 
@@ -613,8 +620,9 @@ function siren_auto_link_nofollow( $content ) {
 add_filter('the_content', 'siren_auto_images_alt');
 function siren_auto_images_alt($content) {
   global $post;
+  $title = ($post && isset($post->post_title)) ? esc_attr($post->post_title) : '';
   $pattern ="/<a(.*?)href=('|\")(.*?).(bmp|gif|jpeg|jpg|png)('|\")(.*?)>/i";
-  $replacement = '<a$1href=$2$3.$4$5 alt="'.$post->post_title.'" title="'.$post->post_title.'"$6>';
+  $replacement = '<a$1href=$2$3.$4$5 alt="'.$title.'" title="'.$title.'"$6>';
   $content = preg_replace($pattern, $replacement, $content);
   return $content;
 }
@@ -729,22 +737,31 @@ function siren_author_link( $link, $author_id, $author_nicename ){
  * 私密评论
  * @bigfa
  */
-function siren_private_message_hook($comment_content , $comment){
-    $comment_ID = $comment->comment_ID;
-    $parent_ID = $comment->comment_parent;
-    $parent_email = get_comment_author_email($parent_ID);
-    $is_private = get_comment_meta($comment_ID,'_private',true);
-    $email = $comment->comment_author_email;
-    $current_commenter = wp_get_current_commenter();
-    if ( $is_private ) $comment_content = '#私密# ' . $comment_content;
-    if ( $current_commenter['comment_author_email'] == $email || $parent_email == $current_commenter['comment_author_email'] || current_user_can('delete_user') ) return $comment_content;
-    if ( $is_private ) return '<i class="fa fa-lock" aria-hidden="true"></i> '.__("The comment is private","sakura")/*该评论为私密评论*/;
-    return $comment_content;
+function siren_can_view_private_comment($comment){
+    if (!$comment || current_user_can('manage_options')) return true;
+    $user_id = get_current_user_id();
+    return $user_id && (int) $comment->user_id === (int) $user_id;
 }
-add_filter('get_comment_text','siren_private_message_hook',10,2);
+function siren_private_message_hook($comment_content , $comment){
+    if (!$comment || !get_comment_meta($comment->comment_ID, '_private', true)) return $comment_content;
+    if (siren_can_view_private_comment($comment)) return '#私密# ' . $comment_content;
+    return '<i class="fa fa-lock" aria-hidden="true"></i> '.__("The comment is private","sakura")/*该评论为私密评论*/;
+}
+add_filter('comment_text','siren_private_message_hook',10,2);
+
+function siren_rest_private_comment($response, $comment, $request){
+    if (!get_comment_meta($comment->comment_ID, '_private', true) || siren_can_view_private_comment($comment)) return $response;
+    $notice = '<i class="fa fa-lock" aria-hidden="true"></i> '.__("The comment is private","sakura");
+    if (isset($response->data['content']) && is_array($response->data['content'])) {
+        $response->data['content']['rendered'] = '<p>' . $notice . '</p>';
+        if (array_key_exists('raw', $response->data['content'])) $response->data['content']['raw'] = '';
+    }
+    return $response;
+}
+add_filter('rest_prepare_comment','siren_rest_private_comment',10,3);
 
 function siren_mark_private_message($comment_id){
-    if ( $_POST['is-private'] ) {
+    if (akina_option('open_private_message') && !empty($_POST['is-private'])) {
         update_comment_meta($comment_id,'_private','true');
     }
 }

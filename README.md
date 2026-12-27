@@ -31,6 +31,13 @@
 7. **附带可选 MU-Plugins**（`extras/mu-plugins/`）
    - `local-user-avatar.php`：支持本地自定义用户头像优先、纯数字 QQ 邮箱直连官方 QQ 头像、其余邮箱走国内 `weavatar.com` 镜像（替代已停服的 `gravatar.2heng.xin`）。
    - `site-optimizations.php`：为未滚动的透明顶栏增加柔和毛玻璃背景，提升亮色随机封面下的文字对比度（自动适配暗黑模式），并移除失效的中科大字体镜像引用。
+8. **安全加固与 PHP 8.2 兼容修补**
+   - 评论 QQ 号仅允许 `5-12` 位纯数字入库，并在后台列表与前台头像输出处统一转义；评论 Markdown 改用 `$wpdb->update()` 参数化写入并适配自定义表前缀，列存在性通过 option 标记缓存，避免每次评论全表查询。
+   - 私密评论开关 AJAX 移除未登录入口并增加管理员权限与 nonce 校验，仅在开启私密评论功能时写入私密标记；脱敏改挂 `comment_text` 并新增 `rest_prepare_comment` 过滤，非管理员/非作者无法经评论接口读取私密正文。
+   - 全部 REST 路由显式声明 `permission_callback`；图片上传要求登录并校验扩展名、真实 MIME 与 5 MB 大小上限；manifest 更新要求管理员权限并支持 GET/POST；Meting、QQ 信息、Bilibili 接口增加参数校验、请求超时与上游异常/空数据兜底。
+   - 登录与注册模板回显统一转义、密码框不回填；注册前置检查 `users_can_register`、主题开关与 nonce，修正滑块校验条件并使用 `is_wp_error()` 处理创建用户失败。
+   - 修复回复邮件未加引号的 `date(Y)` 与无父评论空指针、IPv4 地址库非 IPv4 输入、未初始化变量及 `sticky_posts` 类型问题导致的 PHP 8.2 警告或致命错误。
+   - 修复窄屏/触屏下悬浮播放器被负 `left` 偏移锁在屏外及折叠态歌词未隐藏的问题；修正 Google Fonts 字体族分隔符，并将已停服的 Gravatar 镜像默认项改为留空回退官方服务。
 
 ---
 

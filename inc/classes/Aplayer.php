@@ -25,37 +25,23 @@ class Aplayer
         if (!empty($cookies) && $server === "netease") $api->cookie($cookies);
         switch ($type) {
             case 'song':
-                $data = $api->format(true)->song($id);
-                $data = json_decode($data, true)["url"];
-                $data = $this->song_url($data);
-                break;
-            // case 'album':
-            //     $data = $api->format(true)->album($id);
-            //     $data=json_decode($data, true)["url"];
-            //     break;
+                $data = json_decode($api->format(true)->song($id), true);
+                $url = is_array($data) && isset($data['url']) && is_string($data['url']) ? $data['url'] : '';
+                return $url !== '' ? $this->song_url($url) : '';
             case 'playlist':
                 $data = $api->format(true)->playlist($playlist_id);
-                $data = $this->format_playlist($data);
-                break;
+                return $this->format_playlist($data);
             case 'lyric':
                 $data = $api->format(true)->lyric($id);
-                $data = $this->format_lyric($data);
-                break;
+                return $this->format_lyric($data);
             case 'pic':
-                $data = $api->format(true)->pic($id);
-                $data = json_decode($data, true)["url"];
-                break;
-            // case 'search':
-            //     $data = $api->format(true)->search($id);
-            //     $data=json_decode($data, true);
-            //     break;
+                $data = json_decode($api->format(true)->pic($id), true);
+                return is_array($data) && isset($data['url']) && is_string($data['url']) ? $data['url'] : '';
             default:
-                $data = $api->format(true)->url($id);
-                $data = json_decode($data, true)["url"];
-                $data = $this->song_url($data);
-                break;
+                $data = json_decode($api->format(true)->url($id), true);
+                $url = is_array($data) && isset($data['url']) && is_string($data['url']) ? $data['url'] : '';
+                return $url !== '' ? $this->song_url($url) : '';
         }
-        return $data;
     }
 
     private function format_playlist($data) {
@@ -63,12 +49,16 @@ class Aplayer
         $api_url = $this->api_url;
         $data = json_decode($data);
         $playlist = array();
-        foreach ((array)$data as $value) {
-            $name = $value->name;
-            $artists = implode(" / ", (array)$value->artist);
-            $mp3_url = "$api_url?server=$server&type=url&id=" . $value->url_id . '&meting_nonce=' . wp_create_nonce('url#:' . $value->url_id);
-            $cover = "$api_url?server=$server&type=pic&id=" . $value->pic_id . '&meting_nonce=' . wp_create_nonce('pic#:' . $value->url_id);
-            $lyric = "$api_url?server=$server&type=lyric&id=" . $value->lyric_id . '&meting_nonce=' . wp_create_nonce('lyric#:' . $value->url_id);
+        foreach (is_array($data) ? $data : array() as $value) {
+            if (!is_object($value) || !isset($value->url_id) || !is_scalar($value->url_id)) continue;
+            $url_id = (string) $value->url_id;
+            $pic_id = isset($value->pic_id) && is_scalar($value->pic_id) ? (string) $value->pic_id : $url_id;
+            $lyric_id = isset($value->lyric_id) && is_scalar($value->lyric_id) ? (string) $value->lyric_id : $url_id;
+            $name = isset($value->name) ? $value->name : '';
+            $artists = isset($value->artist) ? implode(" / ", (array)$value->artist) : '';
+            $mp3_url = "$api_url?server=$server&type=url&id=" . rawurlencode($url_id) . '&meting_nonce=' . wp_create_nonce('url#:' . $url_id);
+            $cover = "$api_url?server=$server&type=pic&id=" . rawurlencode($pic_id) . '&meting_nonce=' . wp_create_nonce('pic#:' . $pic_id);
+            $lyric = "$api_url?server=$server&type=lyric&id=" . rawurlencode($lyric_id) . '&meting_nonce=' . wp_create_nonce('lyric#:' . $lyric_id);
             $playlist[] = array(
                 "name" => $name,
                 "artist" => $artists,
@@ -81,6 +71,7 @@ class Aplayer
     }
 
     private function song_url($url){
+        $url = (string) $url;
         $server = $this->server;
         if ($server == 'netease') {
             $url = str_replace('://m7c.', '://m7.', $url);
@@ -101,7 +92,8 @@ class Aplayer
     private function format_lyric($data) {
         $server = $this->server;
         $data = json_decode($data, true);
-        $data = $this->lrctran($data['lyric'], $data['tlyric']);
+        $data = is_array($data) ? $data : array();
+        $data = $this->lrctran(isset($data['lyric']) ? $data['lyric'] : '', isset($data['tlyric']) ? $data['tlyric'] : '');
         if (empty($data)) {
             $data = "[00:00.000]此歌曲暂无歌词，请您欣赏";
         }
@@ -137,7 +129,7 @@ class Aplayer
     }
 
     private function lrctrim($lyrics) {
-        $lyrics = explode("\n", $lyrics);
+        $lyrics = explode("\n", (string) $lyrics);
         $data = array();
         foreach ($lyrics as $key => $lyric) {
             preg_match('/\[(\d{2}):(\d{2}[\.:]?\d*)]/', $lyric, $lrcTimes);

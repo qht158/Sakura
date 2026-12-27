@@ -248,7 +248,9 @@ require get_template_directory() . '/inc/categories-images.php';
 //Comment Location Start
 function convertip($ip)
 {
-    error_reporting(E_ALL & ~E_NOTICE & ~E_DEPRECATED & ~E_USER_DEPRECATED);
+    if (!is_string($ip) || !filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4)) {
+        return 'Unknown';
+    }
     $dat_path = dirname(__FILE__) . '/inc/QQWry.Dat';
     if (!$fd = @fopen($dat_path, 'rb')) {
         return 'IP date file not exists or access denied';
@@ -270,6 +272,8 @@ function convertip($ip)
     $ipAllNum = ($ipend - $ipbegin) / 7 + 1;
     $BeginNum = 0;
     $EndNum = $ipAllNum;
+    $ip1num = 0;
+    $ip2num = 0;
     while ($ip1num > $ipNum || $ip2num < $ipNum) {
         $Middle = intval(($EndNum + $BeginNum) / 2);
         fseek($fd, $ipbegin + 7 * $Middle);
@@ -312,6 +316,8 @@ function convertip($ip)
             $BeginNum = $Middle;
         }
     }
+    $ipAddr1 = '';
+    $ipAddr2 = '';
     $ipFlag = fread($fd, 1);
     if ($ipFlag == chr(1)) {
         $ipSeek = fread($fd, 3);
@@ -428,7 +434,7 @@ if (!function_exists('akina_comment_format')) {
     									<?php if (current_user_can('manage_options') and (wp_is_mobile() == false)) {
             $comment_ID = $comment->comment_ID;
             $i_private = get_comment_meta($comment_ID, '_private', true);
-            $flag .= ' <i class="fa fa-snowflake-o" aria-hidden="true"></i> <a href="javascript:;" data-actionp="set_private" data-idp="' . get_comment_id() . '" id="sp" class="sm" style="color:rgba(0,0,0,.35)">' . __("Private", "sakura") . ': <span class="has_set_private">';
+            $flag = ' <i class="fa fa-snowflake-o" aria-hidden="true"></i> <a href="javascript:;" data-actionp="set_private" data-idp="' . get_comment_id() . '" data-nonce="' . esc_attr(wp_create_nonce('siren_private')) . '" id="sp" class="sm" style="color:rgba(0,0,0,.35)">' . __("Private", "sakura") . ': <span class="has_set_private">';
             if (!empty($i_private)) {
                 $flag .= __("Yes", "sakura") . ' <i class="fa fa-lock" aria-hidden="true"></i>';
             } else {
@@ -666,7 +672,7 @@ function akina_body_classes($classes)
     /*if(!wp_is_mobile()) {
     $classes[] = 'serif';
     }*/
-    $classes[] = $_COOKIE['dark'.akina_option('cookie_version', '')] == '1' ? 'dark' : ' ';
+    $classes[] = ($_COOKIE['dark' . akina_option('cookie_version', '')] ?? '') === '1' ? 'dark' : ' ';
     return $classes;
 }
 add_filter('body_class', 'akina_body_classes');
@@ -935,15 +941,22 @@ add_filter('wp_new_user_notification_email', 'new_user_message_fix');
  */
 function comment_mail_notify($comment_id)
 {
-    $mail_user_name = akina_option('mail_user_name') ? akina_option('mail_user_name') : 'poi';
     $comment = get_comment($comment_id);
-    $parent_id = $comment->comment_parent ? $comment->comment_parent : '';
+    if (!$comment || empty($comment->comment_parent)) {
+        return;
+    }
+    $parent_comment = get_comment($comment->comment_parent);
+    if (!$parent_comment) {
+        return;
+    }
+    $mail_user_name = akina_option('mail_user_name') ? akina_option('mail_user_name') : 'poi';
+    $parent_id = $parent_comment->comment_ID;
     $spam_confirmed = $comment->comment_approved;
     $mail_notify = akina_option('mail_notify') ? get_comment_meta($parent_id, 'mail_notify', false) : false;
-    $admin_notify = akina_option('admin_notify') ? '1' : (get_comment($parent_id)->comment_author_email != get_bloginfo('admin_email') ? '1' : '0');
+    $admin_notify = akina_option('admin_notify') ? '1' : ($parent_comment->comment_author_email != get_bloginfo('admin_email') ? '1' : '0');
     if (($parent_id != '') && ($spam_confirmed != 'spam') && ($admin_notify != '0') && (!$mail_notify)) {
-        $wp_email = $mail_user_name . '@' . preg_replace('#^www\.#', '', strtolower($_SERVER['SERVER_NAME']));
-        $to = trim(get_comment($parent_id)->comment_author_email);
+        $wp_email = $mail_user_name . '@' . preg_replace('#^www\.#', '', strtolower(isset($_SERVER['SERVER_NAME']) ? $_SERVER['SERVER_NAME'] : ''));
+        $to = trim($parent_comment->comment_author_email);
         $subject = '你在 [' . get_option("blogname") . '] 的留言有了回应';
         $message = '
       <div style="background: white;
@@ -966,13 +979,13 @@ function comment_mail_notify($comment_id)
         background: orange;
         padding: 5px 30px;
         margin: -25px auto 0 ;
-        box-shadow: 5px 5px 5px rgba(0, 0, 0, 0.30)">Dear&nbsp;' . trim(get_comment($parent_id)->comment_author) . '</p>
+        box-shadow: 5px 5px 5px rgba(0, 0, 0, 0.30)">Dear&nbsp;' . trim($parent_comment->comment_author) . '</p>
         <br>
         <h3>您有一条来自<a style="text-decoration: none;color: orange " target="_blank" href="' . home_url() . '/">' . get_option("blogname") . '</a>的回复</h3>
         <br>
         <p style="font-size: 14px;">您在文章《' . get_the_title($comment->comment_post_ID) . '》上发表的评论：</p>
         <p style="border-bottom:#ddd 1px solid;border-left:#ddd 1px solid;padding-bottom:20px;background-color:#eee;margin:15px 0px;padding-left:20px;padding-right:20px;border-top:#ddd 1px solid;border-right:#ddd 1px solid;padding-top:20px">'
-        . trim(get_comment($parent_id)->comment_content) . '</p>
+        . trim($parent_comment->comment_content) . '</p>
         <p style="font-size: 14px;">' . trim($comment->comment_author) . ' 给您的回复如下：</p>
         <p style="border-bottom:#ddd 1px solid;border-left:#ddd 1px solid;padding-bottom:20px;background-color:#eee;margin:15px 0px;padding-left:20px;padding-right:20px;border-top:#ddd 1px solid;border-right:#ddd 1px solid;padding-top:20px">'
         . trim($comment->comment_content) . '</p>
@@ -991,7 +1004,7 @@ function comment_mail_notify($comment_id)
                       margin: 10px auto 0; " target="_blank" href="' . htmlspecialchars(get_comment_link($parent_id)) . '">点击查看回复的完整內容</a>
       </div>
         <p style="font-size: 12px;text-align: center;color: #999;">本邮件为系统自动发出，请勿直接回复<br>
-        &copy; ' . date(Y) . ' ' . get_option("blogname") . '</p>
+        &copy; ' . date('Y') . ' ' . get_option("blogname") . '</p>
       </div>
     </div>
 ';
@@ -1080,7 +1093,8 @@ function custom_smilies_src($img_src, $img, $siteurl)
 function push_smilies()
 {
     global $wpsmiliestrans;
-    foreach ($wpsmiliestrans as $k => $v) {
+    $return_smiles = '';
+    foreach ((array) $wpsmiliestrans as $k => $v) {
         $Sname = str_replace(":", "", $k);
         $Svalue = $v;
         $return_smiles = $return_smiles . '<span title="' . $Sname . '" onclick="grin(' . "'" . $Sname . "'" . ')"><img src="https://cdn.jsdelivr.net/gh/moezx/cdn@3.1.9/img/Sakura/images/smilies/' . $Svalue . '" /></span>';
@@ -1312,20 +1326,23 @@ function hello_hero()
 }
 
 /*私密评论*/
-add_action('wp_ajax_nopriv_siren_private', 'siren_private');
 add_action('wp_ajax_siren_private', 'siren_private');
 function siren_private()
 {
-    $comment_id = $_POST["p_id"];
-    $action = $_POST["p_action"];
-    if ($action == 'set_private') {
+    if (!current_user_can('manage_options')) {
+        status_header(403);
+        exit;
+    }
+    check_ajax_referer('siren_private', 'p_nonce');
+    $comment_id = isset($_POST['p_id']) ? absint($_POST['p_id']) : 0;
+    $action = isset($_POST['p_action']) && is_string($_POST['p_action']) ? sanitize_key($_POST['p_action']) : '';
+    if ($action === 'set_private' && $comment_id && get_comment($comment_id)) {
         update_comment_meta($comment_id, '_private', 'true');
-        $i_private = get_comment_meta($comment_ID, '_private', true);
-        if (!empty($i_private)) {
-            echo '否';
-        } else {
-            echo '是';
-        }
+        $i_private = get_comment_meta($comment_id, '_private', true);
+        echo !empty($i_private) ? __('Yes', 'sakura') : __('No', 'sakura');
+    } else {
+        status_header(400);
+        echo 'Bad Request';
     }
     die;
 }
@@ -1708,8 +1725,9 @@ add_filter('the_content', 'html_tag_parser'); //替换文章关键词
 add_action('wp_insert_comment', 'sql_insert_qq_field', 10, 2);
 function sql_insert_qq_field($comment_ID, $commmentdata)
 {
-    $qq = isset($_POST['new_field_qq']) ? $_POST['new_field_qq'] : false;
-    update_comment_meta($comment_ID, 'new_field_qq', $qq); // new_field_qq 是表单name值，也是存储在数据库里的字段名字
+    $qq = isset($_POST['new_field_qq']) && is_string($_POST['new_field_qq']) ? trim(wp_unslash($_POST['new_field_qq'])) : '';
+    $qq = preg_match('/^\d{5,12}$/', $qq) ? $qq : '';
+    update_comment_meta((int) $comment_ID, 'new_field_qq', $qq); // new_field_qq 是表单name值，也是存储在数据库里的字段名字
 }
 // 后台评论中显示qq字段
 add_filter('manage_edit-comments_columns', 'add_comments_columns');
@@ -1724,7 +1742,7 @@ function output_comments_qq_columns($column_name, $comment_id)
     switch ($column_name) {
         case "new_field_qq":
             // 这是输出值，可以拿来在前端输出，这里已经在钩子manage_comments_custom_column上输出了
-            echo get_comment_meta($comment_id, 'new_field_qq', true);
+            echo esc_html(get_comment_meta($comment_id, 'new_field_qq', true));
             break;
     }
 }
@@ -1736,19 +1754,26 @@ function change_avatar($avatar)
 {
     global $comment, $sakura_privkey;
     if ($comment) {
-        if (get_comment_meta($comment->comment_ID, 'new_field_qq', true)) {
-            $qq_number = get_comment_meta($comment->comment_ID, 'new_field_qq', true);
+        $qq_number = (string) get_comment_meta($comment->comment_ID, 'new_field_qq', true);
+        if (preg_match('/^\d{5,12}$/', $qq_number)) {
             if (akina_option('qq_avatar_link') == 'off') {
-                return '<img src="https://q2.qlogo.cn/headimg_dl?dst_uin=' . $qq_number . '&spec=100" data-src="' . stripslashes($m[1]) . '" class="lazyload avatar avatar-24 photo" alt="😀" width="24" height="24" onerror="imgError(this,1)">';
+                $img_url = 'https://q2.qlogo.cn/headimg_dl?dst_uin=' . $qq_number . '&spec=100';
+                return '<img src="' . esc_url($img_url) . '" data-src="' . esc_url($img_url) . '" class="lazyload avatar avatar-24 photo" alt="😀" width="24" height="24" onerror="imgError(this,1)">';
             } elseif (akina_option('qq_avatar_link') == 'type_3') {
-                $qqavatar = file_get_contents('http://ptlogin2.qq.com/getface?appid=1006102&imgtype=3&uin=' . $qq_number);
-                preg_match('/:\"([^\"]*)\"/i', $qqavatar, $matches);
-                return '<img src="' . $matches[1] . '" data-src="' . stripslashes($m[1]) . '" class="lazyload avatar avatar-24 photo" alt="😀" width="24" height="24" onerror="imgError(this,1)">';
+                $default_url = 'https://q2.qlogo.cn/headimg_dl?dst_uin=' . $qq_number . '&spec=100';
+                $qqavatar = @file_get_contents('http://ptlogin2.qq.com/getface?appid=1006102&imgtype=3&uin=' . $qq_number);
+                $matches = array();
+                if (is_string($qqavatar)) {
+                    preg_match('/:\"([^\"]*)\"/i', $qqavatar, $matches);
+                }
+                $img_url = !empty($matches[1]) ? $matches[1] : $default_url;
+                return '<img src="' . esc_url($img_url) . '" data-src="' . esc_url($img_url) . '" class="lazyload avatar avatar-24 photo" alt="😀" width="24" height="24" onerror="imgError(this,1)">';
             } else {
                 $iv = str_repeat($sakura_privkey, 2);
                 $encrypted = openssl_encrypt($qq_number, 'aes-128-cbc', $sakura_privkey, 0, $iv);
                 $encrypted = urlencode(base64_encode($encrypted));
-                return '<img src="' . rest_url("sakura/v1/qqinfo/avatar") . '?qq=' . $encrypted . '"class="lazyload avatar avatar-24 photo" alt="😀" width="24" height="24" onerror="imgError(this,1)">';
+                $img_url = rest_url("sakura/v1/qqinfo/avatar") . '?qq=' . $encrypted;
+                return '<img src="' . esc_url($img_url) . '" class="lazyload avatar avatar-24 photo" alt="😀" width="24" height="24" onerror="imgError(this,1)">';
             }
         } else {
             return $avatar;
@@ -1767,9 +1792,10 @@ function DEFAULT_FEATURE_IMAGE()
 //防止设置置顶文章造成的图片同侧bug
 add_action( 'pre_get_posts', function( $q ){
     if ( $q->is_home() && $q->is_main_query() ){
-        $q->set( 'posts_per_page', 10 - sizeof(get_option( 'sticky_posts' )) );
+        $sticky_posts = array_map('absint', (array) get_option( 'sticky_posts' ));
+        $q->set( 'posts_per_page', max(1, 10 - count($sticky_posts)) );
         if ( $q->get( 'paged' ) > 1 )
-            $q->set( 'post__not_in', get_option( 'sticky_posts' ) );
+            $q->set( 'post__not_in', $sticky_posts );
     }
     
 });
@@ -1777,7 +1803,7 @@ add_action( 'pre_get_posts', function( $q ){
 //评论回复
 function sakura_comment_notify($comment_id)
 {
-    if (!$_POST['mail-notify']) {
+    if (empty($_POST['mail-notify'])) {
         update_comment_meta($comment_id, 'mail_notify', 'false');
     }
 
@@ -1807,13 +1833,15 @@ function markdown_parser($incoming_comment)
         siren_ajax_comment_err('评论只支持Markdown啦，见谅╮(￣▽￣)╭<br>Markdown Supported while <i class="fa fa-code" aria-hidden="true"></i> Forbidden');
         return ($incoming_comment);
     }
-    $myCustomer = $wpdb->get_row("SELECT * FROM wp_comments");
-    //Add column if not present.
-    if (!isset($myCustomer->comment_markdown)) {
-        $wpdb->query("ALTER TABLE wp_comments ADD comment_markdown text");
+    if (!get_option('sakura_comment_markdown_column')) {
+        $column = $wpdb->get_results("SHOW COLUMNS FROM {$wpdb->comments} LIKE 'comment_markdown'");
+        if (empty($column)) {
+            $wpdb->query("ALTER TABLE {$wpdb->comments} ADD comment_markdown text");
+        }
+        update_option('sakura_comment_markdown_column', '1', 'no');
     }
     $comment_markdown_content = $incoming_comment['comment_content'];
-    include 'inc/Parsedown.php';
+    include_once 'inc/Parsedown.php';
     $Parsedown = new Parsedown();
     $incoming_comment['comment_content'] = $Parsedown->setUrlsLinked(false)->text($incoming_comment['comment_content']);
     return $incoming_comment;
@@ -1824,10 +1852,11 @@ add_filter('preprocess_comment', 'markdown_parser');
 function save_markdown_comment($comment_ID, $comment_approved)
 {
     global $wpdb, $comment_markdown_content;
-    $comment = get_comment($comment_ID);
-    $comment_content = $comment_markdown_content;
-    //store markdow content
-    $wpdb->query("UPDATE wp_comments SET comment_markdown='" . $comment_content . "' WHERE comment_ID='" . $comment_ID . "';");
+    if (!isset($comment_markdown_content)) {
+        return;
+    }
+    $comment_content = (string) $comment_markdown_content;
+    $wpdb->update($wpdb->comments, ['comment_markdown' => $comment_content], ['comment_ID' => (int)$comment_ID], ['%s'], ['%d']);
 }
 add_action('comment_post', 'save_markdown_comment', 10, 2);
 

@@ -1042,9 +1042,9 @@ function optionsframework_options()
 
     $options[] = array(
         'name' => __('Gravatar avatar proxy', 'sakura'),
-        'desc' => __('A front-ed proxy for Gravatar, eg. gravatar.2heng.xin/avatar . Leave it blank if you do not need.', 'sakura'),
+        'desc' => __('Optional custom Gravatar avatar domain (for example secure.gravatar.com/avatar). Leave it blank to use the default Gravatar service.', 'sakura'),
         'id' => 'gravatar_proxy',
-        'std' => "gravatar.2heng.xin/avatar",
+        'std' => "",
         'type' => "text");
 
     $options[] = array(

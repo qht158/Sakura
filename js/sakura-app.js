@@ -707,13 +707,15 @@ $.fn.commentPrivate = function () {
         $(this).addClass('private_now');
         var idp = $(this).data('idp'),
             actionp = $(this).data('actionp'),
+            noncep = $(this).data('nonce'),
             rateHolderp = $(this).children('.has_set_private');
         var ajax_data = {
             action: "siren_private",
             p_id: idp,
-            p_action: actionp
+            p_action: actionp,
+            p_nonce: noncep
         };
-        $.post("/wp-admin/admin-ajax.php", ajax_data, function (data) {
+        $.post(Poi.ajaxurl || "/wp-admin/admin-ajax.php", ajax_data, function (data) {
             $(rateHolderp).html(data);
         });
         return false;
@@ -863,13 +865,16 @@ if (mashiro_option.float_player_on) {
                     });
                     var apSwitchTag = 0;
                     $(".aplayer.aplayer-fixed .aplayer-body").addClass("ap-hover");
+                    $(".aplayer.aplayer-fixed").addClass("ap-collapsed");
                     $(".aplayer-miniswitcher").click(function () {
                         if (apSwitchTag == 0) {
                             $(".aplayer.aplayer-fixed .aplayer-body").removeClass("ap-hover");
+                            $(".aplayer.aplayer-fixed").removeClass("ap-collapsed");
                             $("#secondary").addClass("active");
                             apSwitchTag = 1;
                         } else {
                             $(".aplayer.aplayer-fixed .aplayer-body").addClass("ap-hover");
+                            $(".aplayer.aplayer-fixed").addClass("ap-collapsed");
                             $("#secondary").removeClass("active");
                             apSwitchTag = 0;
                         }
@@ -1074,7 +1079,7 @@ loadCSS(mashiro_option.jsdelivr_css_src);
 loadCSS(mashiro_option.entry_content_theme_src);
 loadCSS("https://at.alicdn.com/t/font_679578_qyt5qzzavdo39pb9.css");
 loadCSS("https://cdn.jsdelivr.net/npm/aplayer@1.10.1/dist/APlayer.min.css");
-loadCSS("https://fonts.googleapis.com/css?family=Noto+SerifMerriweather|Merriweather+Sans|Source+Code+Pro|Ubuntu:400,700|Noto+Serif+SC");
+loadCSS("https://fonts.googleapis.com/css?family=Noto+Serif|Merriweather|Merriweather+Sans|Source+Code+Pro|Ubuntu:400,700|Noto+Serif+SC");
 (function webpackUniversalModuleDefinition(b, a) {
     if (typeof exports === "object" && typeof module === "object") {
         module.exports = a()

@@ -20,38 +20,47 @@ add_action('rest_api_init', function () {
     register_rest_route('sakura/v1', '/image/upload', array(
         'methods' => 'POST',
         'callback' => 'upload_image',
+        'permission_callback' => function () { return is_user_logged_in(); },
     ));
     register_rest_route('sakura/v1', '/cache_search/json', array(
         'methods' => 'GET',
         'callback' => 'cache_search_json',
+        'permission_callback' => '__return_true',
     ));
     register_rest_route('sakura/v1', '/image/cover', array(
         'methods' => 'GET',
         'callback' => 'cover_gallery',
+        'permission_callback' => '__return_true',
     ));
     register_rest_route('sakura/v1', '/image/feature', array(
         'methods' => 'GET',
         'callback' => 'feature_gallery',
+        'permission_callback' => '__return_true',
     ));
     register_rest_route('sakura/v1', '/database/update', array(
-        'methods' => 'GET',
+        'methods' => array('GET', 'POST'),
         'callback' => 'update_database',
+        'permission_callback' => function () { return current_user_can('manage_options'); },
     ));
     register_rest_route('sakura/v1', '/qqinfo/json', array(
         'methods' => 'GET',
         'callback' => 'get_qq_info',
+        'permission_callback' => '__return_true',
     ));
     register_rest_route('sakura/v1', '/qqinfo/avatar', array(
         'methods' => 'GET',
         'callback' => 'get_qq_avatar',
+        'permission_callback' => '__return_true',
     ));
     register_rest_route('sakura/v1', '/bangumi/bilibili', array(
         'methods' => 'POST',
         'callback' => 'bgm_bilibili',
+        'permission_callback' => '__return_true',
     ));
     register_rest_route('sakura/v1', '/meting/aplayer', array(
         'methods' => 'GET',
         'callback' => 'meting_aplayer',
+        'permission_callback' => '__return_true',
     ));
 });
 
@@ -59,44 +68,55 @@ add_action('rest_api_init', function () {
  * Image uploader response
  */
 function upload_image(WP_REST_Request $request) {
-    // see: https://developer.wordpress.org/rest-api/requests/
-
-    // handle file params $file === $_FILES
-    /**
-     * curl \
-     *   -F "filecomment=This is an img file" \
-     *   -F "cmt_img_file=@screenshot.jpg" \
-     *   https://dev.2heng.xin/wp-json/sakura/v1/image/upload
-     */
-    // $file = $request->get_file_params();
-    if (!check_ajax_referer('wp_rest', '_wpnonce', false)) {
+    if (!is_user_logged_in() || !check_ajax_referer('wp_rest', '_wpnonce', false)) {
         $output = array('status' => 403,
             'success' => false,
             'message' => 'Unauthorized client.',
-            'link' => "https://view.moezx.cc/images/2019/11/14/step04.md.png",
-            'proxy' => akina_option('cmt_image_proxy') . "https://view.moezx.cc/images/2019/11/14/step04.md.png",
         );
         $result = new WP_REST_Response($output, 403);
         $result->set_headers(array('Content-Type' => 'application/json'));
         return $result;
     }
+
+    $files = $request->get_file_params();
+    $file = isset($files['cmt_img_file']) && is_array($files['cmt_img_file']) ? $files['cmt_img_file'] : array();
+    $tmp_name = isset($file['tmp_name']) && is_string($file['tmp_name']) ? $file['tmp_name'] : '';
+    $name = isset($file['name']) && is_string($file['name']) ? $file['name'] : '';
+    $ext = strtolower(pathinfo($name, PATHINFO_EXTENSION));
+    $size = isset($file['size']) ? (int) $file['size'] : 0;
+    $upload_error = isset($file['error']) ? (int) $file['error'] : UPLOAD_ERR_NO_FILE;
+    $is_uploaded = $tmp_name !== '' && is_uploaded_file($tmp_name);
+    $image_info = $is_uploaded ? @getimagesize($tmp_name) : false;
+    $mime_ok = is_array($image_info) && isset($image_info['mime']) && in_array($image_info['mime'], array('image/jpeg', 'image/png', 'image/gif', 'image/webp'), true);
+    if ($upload_error !== UPLOAD_ERR_OK || !$is_uploaded || $size <= 0 || $size > 5242880 || !in_array($ext, array('jpg', 'jpeg', 'png', 'gif', 'webp'), true) || !$mime_ok) {
+        return new WP_REST_Response(array(
+            'status' => 400,
+            'success' => false,
+            'message' => 'Invalid image file. Allowed: jpg, png, gif, webp; max size 5 MB.'
+        ), 400);
+    }
+
     $images = new \Sakura\API\Images();
     switch (akina_option("img_upload_api")) {
         case 'imgur':
-            $image = file_get_contents($_FILES["cmt_img_file"]["tmp_name"]);
+            $image = file_get_contents($tmp_name);
             $API_Request = $images->Imgur_API($image);
             break;
         case 'smms':
-            $image = $_FILES;
-            $API_Request = $images->SMMS_API($image);
+            $API_Request = $images->SMMS_API($files);
             break;
         case 'chevereto':
-            $image = file_get_contents($_FILES["cmt_img_file"]["tmp_name"]);
+            $image = file_get_contents($tmp_name);
             $API_Request = $images->Chevereto_API($image);
+            break;
+        default:
+            $API_Request = array('status' => 400, 'success' => false, 'message' => 'Unsupported image upload API.');
             break;
     }
 
-    $result = new WP_REST_Response($API_Request, $API_Request['status']);
+    $status = isset($API_Request['status']) ? (int) $API_Request['status'] : 502;
+    if ($status < 100 || $status > 599) $status = 502;
+    $result = new WP_REST_Response($API_Request, $status);
     $result->set_headers(array('Content-Type' => 'application/json'));
     return $result;
 }
@@ -128,6 +148,9 @@ function feature_gallery() {
  * @rest api接口路径：https://sakura.2heng.xin/wp-json/sakura/v1/database/update
  */
 function update_database() {
+    if (!current_user_can('manage_options')) {
+        return new WP_REST_Response(array('status' => 403, 'message' => 'Forbidden'), 403);
+    }
     if (akina_option('cover_cdn_options') == "type_1") {
         $output = Cache::update_database();
         $result = new WP_REST_Response($output, 200);
@@ -168,14 +191,14 @@ function cache_search_json() {
  * https://sakura.2heng.xin/wp-json/sakura/v1/qqinfo/json
  */
 function get_qq_info(WP_REST_Request $request) {
+    $qq = $request->get_param('qq');
     if (!check_ajax_referer('wp_rest', '_wpnonce', false)) {
         $output = array(
             'status' => 403,
             'success' => false,
             'message' => 'Unauthorized client.'
         );
-    } elseif ($_GET['qq']) {
-        $qq = $_GET['qq'];
+    } elseif (is_string($qq) && strlen($qq) >= 5 && strlen($qq) <= 12 && ctype_digit($qq)) {
         $output = QQ::get_qq_info($qq);
     } else {
         $output = array(
@@ -194,26 +217,32 @@ function get_qq_info(WP_REST_Request $request) {
  * QQ头像链接解密
  * https://sakura.2heng.xin/wp-json/sakura/v1/qqinfo/avatar
  */
-function get_qq_avatar() {
-    $encrypted = $_GET["qq"];
-    $imgurl = QQ::get_qq_avatar($encrypted);
+function get_qq_avatar(WP_REST_Request $request) {
+    $encrypted = $request->get_param('qq');
+    $imgurl = is_string($encrypted) && $encrypted !== '' ? QQ::get_qq_avatar($encrypted) : false;
+    if (!is_string($imgurl) || $imgurl === '') {
+        return new WP_REST_Response(array('status' => 400, 'success' => false, 'message' => 'Invalid or missing qq parameter.'), 400);
+    }
     if (akina_option('qq_avatar_link') == 'type_2') {
-        $imgdata = file_get_contents($imgurl);
-        $response = new WP_REST_Response();
+        $imgdata = wp_remote_get($imgurl, array('timeout' => 5));
+        if (is_wp_error($imgdata)) {
+            return new WP_REST_Response(array('status' => 502, 'success' => false, 'message' => 'Avatar upstream unavailable.'), 502);
+        }
+        $response = new WP_REST_Response(null, 200);
         $response->set_headers(array(
             'Content-Type' => 'image/jpeg',
             'Cache-Control' => 'max-age=86400'
         ));
-        echo $imgdata;
+        $body = wp_remote_retrieve_body($imgdata);
+        add_filter('rest_pre_serve_request', function ($served) use ($body) { echo $body; return true; }, 10);
     } else {
-        $response = new WP_REST_Response();
-        $response->set_status(301);
+        $response = new WP_REST_Response(null, 301);
         $response->header('Location', $imgurl);
     }
     return $response;
 }
 
-function bgm_bilibili() {
+function bgm_bilibili(WP_REST_Request $request) {
     if (!check_ajax_referer('wp_rest', '_wpnonce', false)) {
         $output = array(
             'status' => 403,
@@ -222,7 +251,8 @@ function bgm_bilibili() {
         );
         $response = new WP_REST_Response($output, 403);
     } else {
-        $page = $_GET["page"] ?: 2;
+        $page = $request->get_param('page');
+        $page = is_scalar($page) && (int) $page > 0 ? (int) $page : 2;
         $bgm = new \Sakura\API\Bilibili();
         $html = preg_replace("/\s+|\n+|\r/", ' ', $bgm->get_bgm_items($page));
         $response = new WP_REST_Response($html, 200);
@@ -230,33 +260,51 @@ function bgm_bilibili() {
     return $response;
 }
 
-function meting_aplayer() {
-    $type = $_GET['type'];
-    $id = $_GET['id'];
-    $wpnonce = $_GET['_wpnonce'];
-    $meting_pnonce = $_GET['meting_pnonce'];
-    if ((isset($wpnonce) && !check_ajax_referer('wp_rest', $wpnonce, false)) || (isset($nonce) && !wp_verify_nonce($nonce, $type . '#:' . $id))) {
-        $output = array(
-            'status' => 403,
-            'success' => false,
-            'message' => 'Unauthorized client.'
-        );
-        $response = new WP_REST_Response($output, 403);
-    } else {
+function meting_aplayer(WP_REST_Request $request) {
+    $type = $request->get_param('type');
+    $id = $request->get_param('id');
+    $wpnonce = $request->get_param('_wpnonce');
+    $meting_nonce = $request->get_param('meting_nonce');
+    if (!is_string($type) || !in_array($type, array('song', 'url', 'pic', 'lyric', 'playlist'), true)
+        || ($id !== null && !is_scalar($id)) || ($wpnonce !== null && !is_scalar($wpnonce)) || ($meting_nonce !== null && !is_scalar($meting_nonce))) {
+        return new WP_REST_Response(array('status' => 400, 'success' => false, 'message' => 'Invalid parameters.'), 400);
+    }
+    $id = $id === null ? '' : (string) $id;
+    if ($type !== 'playlist' && trim($id) === '') {
+        return new WP_REST_Response(array('status' => 400, 'success' => false, 'message' => 'Missing id.'), 400);
+    }
+    $wpnonce = is_string($wpnonce) ? $wpnonce : '';
+    $meting_nonce = is_string($meting_nonce) ? $meting_nonce : '';
+    if (($wpnonce === '' && $meting_nonce === '')
+        || ($wpnonce !== '' && !wp_verify_nonce($wpnonce, 'wp_rest'))
+        || ($meting_nonce !== '' && !wp_verify_nonce($meting_nonce, $type . '#:' . $id))) {
+        return new WP_REST_Response(array('status' => 403, 'success' => false, 'message' => 'Unauthorized client.'), 403);
+    }
+    try {
         $Meting_API = new \Sakura\API\Aplayer();
         $data = $Meting_API->get_data($type, $id);
-        if ($type === 'playlist') {
-            $response = new WP_REST_Response($data, 200);
-            $response->set_headers(array('cache-control' => 'max-age=3600'));
-        } elseif ($type === 'lyric') {
-            $response = new WP_REST_Response();
-            $response->set_headers(array('cache-control' => 'max-age=3600'));
-            echo $data;
-        } else {
-            $response = new WP_REST_Response();
-            $response->set_status(301);
-            $response->header('Location', $data);
+    } catch (\Throwable $e) {
+        return new WP_REST_Response(array('status' => 502, 'success' => false, 'message' => 'Music upstream error.'), 502);
+    }
+    if ($type === 'playlist') {
+        if (!is_array($data) || empty($data)) {
+            return new WP_REST_Response(array('status' => 404, 'success' => false, 'message' => 'Playlist not found.'), 404);
         }
+        $response = new WP_REST_Response($data, 200);
+        $response->set_headers(array('cache-control' => 'max-age=3600'));
+    } elseif ($type === 'lyric') {
+        if (!is_string($data) || trim($data) === '') {
+            return new WP_REST_Response(array('status' => 404, 'success' => false, 'message' => 'Lyric not found.'), 404);
+        }
+        $response = new WP_REST_Response(null, 200);
+        $response->set_headers(array('cache-control' => 'max-age=3600'));
+        add_filter('rest_pre_serve_request', function ($served) use ($data) { echo $data; return true; }, 10);
+    } else {
+        if (!is_string($data) || !filter_var($data, FILTER_VALIDATE_URL) || !preg_match('#^https?://#i', $data)) {
+            return new WP_REST_Response(array('status' => 404, 'success' => false, 'message' => 'Resource URL not found.'), 404);
+        }
+        $response = new WP_REST_Response(null, 301);
+        $response->header('Location', $data);
     }
     return $response;
 }

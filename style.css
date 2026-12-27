@@ -8516,6 +8516,17 @@ td.hljs-ln-numbers {
     left: 0 !important
 }
 
+.aplayer.aplayer-fixed.ap-collapsed .aplayer-lrc {
+    display: none !important;
+}
+
+@media (max-width: 860px), (hover: none) {
+    .ap-hover,
+    .ap-hover:hover {
+        left: 0 !important;
+    }
+}
+
 #aplayer-float .aplayer-lrc-current {
     color: orange;
     font-size: 15px;
