@@ -1284,8 +1284,8 @@ function push_bili_smilies()
         if (!isset($heights[$n])) continue;
         $img_height = (int) $heights[$n];
         $sprite_url = esc_url($bili_uri . $n . '.png');
-        // 选择面板：未 hover 显示本地雪碧图首帧，hover 由 CSS 切换为动画雪碧子层
-        $return_smiles = $return_smiles . '<span class="emotion-secter emotion-item emotion-select-parent" onclick="grin(' . "'" . $n . "'" . ',type = \'Math\')" style="background-image: url(' . $sprite_url . ');background-size: 32px auto;background-position: center top;"><div class="img emotion-select-child" style="background-image: url(' . $sprite_url . ');
+        // 选择面板：延迟按 tab 分批加载本地雪碧图，未 hover 显示首帧，hover 由 CSS 切换为动画雪碧子层
+        $return_smiles = $return_smiles . '<span class="emotion-secter emotion-item emotion-select-parent" onclick="grin(' . "'" . $n . "'" . ',type = \'Math\')" data-bg="' . $sprite_url . '" style="background-size: 32px auto;background-position: center top;"><div class="img emotion-select-child" data-bg="' . $sprite_url . '" style="
         animation-duration: ' . ($img_height / 32 * 40) . 'ms;
         animation-timing-function: steps(' . ($img_height / 32) . ');
         transform: translateY(-' . ($img_height - 32) . 'px);

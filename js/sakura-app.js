@@ -67,11 +67,58 @@ function reloadLazyload() {
     window._sakuraLazyLoad = lazyload();
 }
 
-function loadEmotionPanelImages() {
-    document.querySelectorAll('.emotion-box img[data-src]').forEach(function (img) {
-        img.src = img.getAttribute('data-src');
-        img.removeAttribute('data-src');
+function loadEmotionPanelImages(scopeSelector) {
+    var root = scopeSelector ? document.querySelector(scopeSelector) : null;
+    if (!root) {
+        var activeTab = document.querySelector('.emotion-box .motion-switcher-table th.on-hover');
+        if (activeTab && activeTab.classList.contains('tieba-bar')) {
+            root = document.querySelector('.emotion-box .tieba-container');
+        } else if (activeTab && activeTab.classList.contains('menhera-bar')) {
+            root = document.querySelector('.emotion-box .menhera-container');
+        } else {
+            root = document.querySelector('.emotion-box .bili-container');
+        }
+    }
+    if (!root) return;
+    var tasks = [];
+    root.querySelectorAll('img[data-src]').forEach(function (img) {
+        tasks.push(function () {
+            var src = img.getAttribute('data-src');
+            if (src) {
+                img.src = src;
+                img.removeAttribute('data-src');
+            }
+        });
     });
+    root.querySelectorAll('.emotion-select-parent[data-bg]').forEach(function (parent) {
+        tasks.push(function () {
+            var bg = parent.getAttribute('data-bg');
+            if (bg) {
+                parent.style.backgroundImage = 'url("' + bg + '")';
+                parent.removeAttribute('data-bg');
+                var child = parent.querySelector('.emotion-select-child[data-bg]');
+                if (child) {
+                    child.style.backgroundImage = 'url("' + bg + '")';
+                    child.removeAttribute('data-bg');
+                }
+            }
+        });
+    });
+    if (!tasks.length) return;
+    var batchSize = 6;
+    var batchDelay = 150;
+    function runBatch(offset) {
+        var end = Math.min(offset + batchSize, tasks.length);
+        for (var idx = offset; idx < end; idx++) {
+            tasks[idx]();
+        }
+        if (end < tasks.length) {
+            setTimeout(function () {
+                runBatch(end);
+            }, batchDelay);
+        }
+    }
+    runBatch(0);
 }
 
 function post_list_show_animation() {
@@ -741,7 +788,6 @@ POWERMODE.shake = false;
 document.body.addEventListener('input', POWERMODE);
 
 function motionSwitch(ele) {
-    loadEmotionPanelImages();
     var motionEles = [".bili", ".menhera", ".tieba"];
     for (var i in motionEles) {
         $(motionEles[i] + '-bar').removeClass("on-hover");
@@ -749,6 +795,7 @@ function motionSwitch(ele) {
     }
     $(ele + '-bar').addClass("on-hover");
     $(ele + '-container').css("display", "block");
+    loadEmotionPanelImages('.emotion-box ' + ele + '-container');
 }
 $('.comt-addsmilies').click(function () {
     $('.comt-smilies').toggle();
@@ -760,10 +807,13 @@ $('.comt-smilies a').click(function () {
 function smileBoxToggle() {
     $(document).ready(function () {
         $("#emotion-toggle").click(function () {
+            var willOpen = $(".emotion-toggle-off").is(":visible");
             $(".emotion-toggle-off").toggle(0);
             $(".emotion-toggle-on").toggle(0);
             $(".emotion-box").toggle(160);
-            loadEmotionPanelImages();
+            if (willOpen) {
+                loadEmotionPanelImages();
+            }
         });
     });
 }
@@ -1474,7 +1524,12 @@ var home = location.href,
                 $('.js-search').toggleClass('is-visible');
                 $('html').css('overflow-y', 'hidden');
                 if ($('.js-search').hasClass('is-visible')) {
-                    $('.js-search .text-input').focus();
+                    setTimeout(function () {
+                        var $searchInput = $('.js-search .text-input');
+                        if ($searchInput.length) {
+                            $searchInput.trigger('focus');
+                        }
+                    }, 120);
                 }
                 if (mashiro_option.live_search) {
                     var QueryStorage = [];
