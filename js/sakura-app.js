@@ -1078,7 +1078,9 @@ mashiro_global.ini.normalize();
 loadCSS(mashiro_option.jsdelivr_css_src);
 loadCSS(mashiro_option.entry_content_theme_src);
 loadCSS("https://at.alicdn.com/t/font_679578_qyt5qzzavdo39pb9.css");
-loadCSS("https://cdn.jsdelivr.net/npm/aplayer@1.10.1/dist/APlayer.min.css");
+if (mashiro_option.float_player_on) {
+    loadCSS("https://cdn.jsdelivr.net/npm/aplayer@1.10.1/dist/APlayer.min.css");
+}
 loadCSS("https://fonts.googleapis.com/css?family=Noto+Serif|Merriweather|Merriweather+Sans|Source+Code+Pro|Ubuntu:400,700|Noto+Serif+SC");
 (function webpackUniversalModuleDefinition(b, a) {
     if (typeof exports === "object" && typeof module === "object") {
@@ -1396,7 +1398,7 @@ var home = location.href,
         },
         AH: function () {
             if (Poi.windowheight == 'auto' && mashiro_option.windowheight == 'auto') {
-                if ($('h1.main-title').length > 0) {
+                if ($('.main-title').length > 0) {
                     var _height = $(window).height() + "px";
                     $('#centerbg').css({
                         'height': '100vh'
@@ -1411,7 +1413,7 @@ var home = location.href,
         },
         PE: function () {
             if ($('.headertop').length > 0) {
-                if ($('h1.main-title').length > 0) {
+                if ($('.main-title').length > 0) {
                     $('.blank').css({
                         "padding-top": "0px"
                     });

@@ -41,13 +41,13 @@ get_header();
 	
 	<div id="primary" class="content-area">
 		<main id="main" class="site-main" role="main">	
-		<h1 class="main-title" style="font-family: 'Ubuntu', sans-serif;"><i class="fa fa-envira" aria-hidden="true"></i> Discovery</h1>
+		<h2 class="main-title" style="font-family: 'Ubuntu', sans-serif;"><i class="fa fa-envira" aria-hidden="true"></i> Discovery</h2>
 		<?php
 		if ( have_posts() ) :
 
 			if ( is_home() && ! is_front_page() ) : ?>
 			<header>
-				<h1 class="page-title screen-reader-text"><?php single_post_title(); ?></h1>
+				<h2 class="page-title screen-reader-text"><?php single_post_title(); ?></h2>
 			</header>
 
 			<?php

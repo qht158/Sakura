@@ -20,7 +20,7 @@
 <?php } ?>
 <?php if ( akina_option('post_share') == 'yes') { ?>		
 <div class="post-share">
-	<div class="social-share sharehidden"></div>
+	<div class="social-share sharehidden" data-sites="weibo,qq,wechat,douban,qzone,linkedin,diandian,facebook,twitter"></div>
 	<i class="iconfont show-share icon-forward"></i>
 </div>
 <?php } ?>

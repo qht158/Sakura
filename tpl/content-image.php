@@ -18,7 +18,7 @@
 		<a href="<?php the_permalink();?>"><div class="overlay"><i class="iconfont icon-text"></i></div><img src="<?php echo esc_url(get_avatar_profile_url(get_the_author_meta('ID'))); ?>" alt="<?php echo esc_attr(get_the_author()); ?>" /></a>
 		<?php } ?>
 	</div>	
-	<h1 class="entry-title"><a href="<?php the_permalink();?>"><?php the_title();?></a></h1>
+	<h2 class="entry-title"><a href="<?php the_permalink();?>"><?php the_title();?></a></h2>
 	<div class="p-time">
 	 <?php if(is_sticky()) : ?>
 			<i class="iconfont hotpost icon-hot"></i>

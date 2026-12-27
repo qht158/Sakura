@@ -16,24 +16,6 @@
 <title itemprop="name"><?php echo esc_html( get_bloginfo( 'name' ) ); ?></title>
 <link type="text/css" media="all" href="https://cdn.jsdelivr.net/gh/moezx/cdn@3.2.2/css/lib.css" rel="stylesheet" />
 <?php wp_head(); ?>
-<script>
-var the_url=window.location.href;
-var the_dom="<?php echo str_replace("http://", "", str_replace("https://", "", get_site_url())); ?>";
-var no_report = false;
-if (the_dom!= '2heng.xin') {
-    no_report = true;
-}
-var the_ua=navigator.userAgent;
-var the_ref=document.referrer;
-function httpGet(theUrl) {
-    var xmlHttp = new XMLHttpRequest();
-    xmlHttp.open( "GET", theUrl, false ); // false for synchronous request
-    xmlHttp.send( null );
-    return xmlHttp.responseText;
-}
-var report_url = "https://api.mashiro.top/count/404/?" + "url="+the_url+"&ua="+the_ua+"&ref="+the_ref;
-if (!no_report) httpGet(report_url);
-</script>
 </head>
 <body <?php body_class(); ?>>
 <section class="error-404 not-found">

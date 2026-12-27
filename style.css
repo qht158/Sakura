@@ -1018,6 +1018,7 @@ a:hover {
 }
 
 .site-title {
+    font-size: 2em;
     margin: 0
 }
 
@@ -1333,7 +1334,7 @@ a:hover {
     opacity: 1
 }
 
-.post-list h1.entry-title {
+.post-list h2.entry-title {
     font-size: 20px;
     font-weight: 400;
     line-height: 50px;
@@ -1830,12 +1831,14 @@ body.dark .s-content{
     border: 5px solid #F3F3F3
 }
 
-h1.page-title {
+h1.page-title,
+h2.page-title {
     font-size: 20px;
     font-weight: 400;
     border: 1px dashed #ddd;
     padding: 10px 15px;
     color: #828282;
+    margin-top: .67em;
     margin-bottom: 30px
 }
 
@@ -2738,7 +2741,7 @@ span.edit-link {
     height: 175px
 }
 
-h1.works-title {
+h2.works-title {
     font-size: 16px;
     font-weight: 400;
     margin: 0 0 10px 0;
@@ -3694,12 +3697,13 @@ a.page-numbers {
     }
 }
 
-h1.fes-title,
-h1.main-title {
+h2.fes-title,
+h2.main-title {
     color: #666;
     font-size: 16px;
     font-weight: 400;
     padding-bottom: 5px;
+    margin-top: .67em;
     margin-bottom: 30px;
     border-bottom: 1px dashed #ECECEC
 }
@@ -5109,7 +5113,7 @@ i.iconfont.down {
         width: 52px;
         height: 52px
     }
-    .post-list h1.entry-title {
+    .post-list h2.entry-title {
         margin: 0 0 0 65px;
         font-size: 16px;
         line-height: 30px
@@ -5147,7 +5151,8 @@ i.iconfont.down {
     .post-more {
         display: none
     }
-    h1.entry-title {
+    h1.entry-title,
+    h2.entry-title {
         font-size: 18px
     }
     .entry-content p {
