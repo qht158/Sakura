@@ -17,7 +17,7 @@
             <p><?php echo akina_option('admin_des', 'Hi, Mashiro?'); ?></p>
             <?php if (akina_option('social_style')=="v2"): ?>
             <div class="top-social_v2">
-                <li id="bg-pre"><img class="flipx" src="https://cdn.jsdelivr.net/gh/moezx/cdn@3.1.9/img/Sakura/images/next-b.svg"/></li>
+                <li id="bg-pre"><img class="flipx" src="<?php echo esc_url(get_template_directory_uri() . '/images/sns/next-b.svg'); ?>"/></li>
                 <?php if (akina_option('github')){ ?>
                 <li><a href="<?php echo akina_option('github', ''); ?>" target="_blank" class="social-github" title="github"><img src="https://cdn.jsdelivr.net/gh/moezx/cdn@3.1.9/img/Sakura/images/sns/github.png"/></a></li>
                 <?php } ?>	
@@ -28,7 +28,7 @@
                 <li><a href="<?php echo akina_option('telegram', ''); ?>" target="_blank" class="social-lofter" title="telegram"><img src="https://cdn.jsdelivr.net/gh/moezx/cdn@3.1.9/img/Sakura/images/sns/telegram.svg"/></a></li>
                 <?php } ?>	
                 <?php if (akina_option('qq')){ ?>
-                <li class="qq"><a href="<?php echo akina_option('qq', ''); ?>" title="Initiate chat ?"><img src="https://cdn.jsdelivr.net/gh/moezx/cdn@3.1.9/img/Sakura/images/sns/qq.png"/></a></li>
+                <li class="qq"><a href="<?php echo akina_option('qq', ''); ?>" title="Initiate chat ?"><img src="<?php echo esc_url(get_template_directory_uri() . '/images/sns/qq.svg'); ?>"/></a></li>
                 <?php } ?>	
                 <?php if (akina_option('qzone')){ ?>
                 <li><a href="<?php echo akina_option('qzone', ''); ?>" target="_blank" class="social-qzone" title="qzone"><img src="https://cdn.jsdelivr.net/gh/moezx/cdn@3.1.9/img/Sakura/images/sns/qzone.png"/></a></li>
@@ -68,15 +68,15 @@
                 <li><a href="<?php echo akina_option('csdn', ''); ?>" target="_blank" class="social-wangyiyun" title="CSDN"><img src="https://cdn.jsdelivr.net/gh/moezx/cdn@3.1.9/img/Sakura/images/sns/csdn.png"/></a></li>
                 <?php } ?>		
                 <?php if (akina_option('email_name') && akina_option('email_domain')){ ?>
-                <li><a onclick="mail_me()" class="social-wangyiyun" title="E-mail"><img src="https://cdn.jsdelivr.net/gh/moezx/cdn@3.1.9/img/Sakura/images/sns/email.svg"/></a></li>
+                <li><a onclick="mail_me()" class="social-wangyiyun" title="E-mail"><img src="<?php echo esc_url(get_template_directory_uri() . '/images/sns/email.svg'); ?>"/></a></li>
                 <?php } ?>	
-                <li id="bg-next"><img src="https://cdn.jsdelivr.net/gh/moezx/cdn@3.1.9/img/Sakura/images/next-b.svg"/></li>	
+                <li id="bg-next"><img src="<?php echo esc_url(get_template_directory_uri() . '/images/sns/next-b.svg'); ?>"/></li>	
             </div>
             <?php endif; ?>
         </div>
         <?php if (akina_option('social_style')=="v1"): ?>
 		<div class="top-social">
-		<li id="bg-pre"><img class="flipx" src="https://cdn.jsdelivr.net/gh/moezx/cdn@3.1.9/img/Sakura/images/next-b.svg"/></li>
+		<li id="bg-pre"><img class="flipx" src="<?php echo esc_url(get_template_directory_uri() . '/images/sns/next-b.svg'); ?>"/></li>
 		<?php if (akina_option('github')){ ?>
 		<li><a href="<?php echo akina_option('github', ''); ?>" target="_blank" class="social-github" title="github"><img src="https://cdn.jsdelivr.net/gh/moezx/cdn@3.1.9/img/Sakura/images/sns/github.png"/></a></li>
 		<?php } ?>	
@@ -87,7 +87,7 @@
 		<li><a href="<?php echo akina_option('telegram', ''); ?>" target="_blank" class="social-lofter" title="telegram"><img src="https://cdn.jsdelivr.net/gh/moezx/cdn@3.1.9/img/Sakura/images/sns/telegram.svg"/></a></li>
 		<?php } ?>	
 		<?php if (akina_option('qq')){ ?>
-		<li class="qq"><a href="<?php echo akina_option('qq', ''); ?>" title="Initiate chat ?"><img src="https://cdn.jsdelivr.net/gh/moezx/cdn@3.1.9/img/Sakura/images/sns/qq.png"/></a></li>
+		<li class="qq"><a href="<?php echo akina_option('qq', ''); ?>" title="Initiate chat ?"><img src="<?php echo esc_url(get_template_directory_uri() . '/images/sns/qq.svg'); ?>"/></a></li>
 		<?php } ?>	
 		<?php if (akina_option('qzone')){ ?>
 		<li><a href="<?php echo akina_option('qzone', ''); ?>" target="_blank" class="social-qzone" title="qzone"><img src="https://cdn.jsdelivr.net/gh/moezx/cdn@3.1.9/img/Sakura/images/sns/qzone.png"/></a></li>
@@ -127,9 +127,9 @@
 		<li><a href="<?php echo akina_option('csdn', ''); ?>" target="_blank" class="social-wangyiyun" title="CSDN"><img src="https://cdn.jsdelivr.net/gh/moezx/cdn@3.1.9/img/Sakura/images/sns/csdn.png"/></a></li>
 		<?php } ?>		
 		<?php if (akina_option('email_name') && akina_option('email_domain')){ ?>
-		<li><a onclick="mail_me()" class="social-wangyiyun" title="E-mail"><img src="https://cdn.jsdelivr.net/gh/moezx/cdn@3.1.9/img/Sakura/images/sns/email.svg"/></a></li>
+		<li><a onclick="mail_me()" class="social-wangyiyun" title="E-mail"><img src="<?php echo esc_url(get_template_directory_uri() . '/images/sns/email.svg'); ?>"/></a></li>
 		<?php } ?>	
-		<li id="bg-next"><img src="https://cdn.jsdelivr.net/gh/moezx/cdn@3.1.9/img/Sakura/images/next-b.svg"/></li>	
+		<li id="bg-next"><img src="<?php echo esc_url(get_template_directory_uri() . '/images/sns/next-b.svg'); ?>"/></li>	
 	  	</div>
         <?php endif; ?>
 	</div>
