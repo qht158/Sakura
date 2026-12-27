@@ -12,8 +12,9 @@
 <head>
 <meta charset="<?php bloginfo( 'charset' ); ?>">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<?php remove_action( 'wp_head', '_wp_render_title_tag' ); ?>
+<?php if ( ! defined( 'WPSEO_VERSION' ) && ! current_theme_supports( 'title-tag' ) ) : ?>
 <title itemprop="name"><?php echo esc_html( get_bloginfo( 'name' ) ); ?></title>
+<?php endif; ?>
 <link type="text/css" media="all" href="https://cdn.jsdelivr.net/gh/moezx/cdn@3.2.2/css/lib.css" rel="stylesheet" />
 <?php wp_head(); ?>
 </head>
@@ -34,5 +35,6 @@
 </form>
 </div>
 </section>
+<script>var the_dom = document.domain;</script>
 <script src="https://cdn.jsdelivr.net/gh/moezx/cdn@3.1.5/js/other/404.min.js" type="text/javascript"></script>
 </body>

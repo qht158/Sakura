@@ -177,13 +177,22 @@ add_action('after_setup_theme', 'akina_content_width', 0);
 function sakura_scripts()
 {
     if (akina_option('jsdelivr_cdn_test')) {
-        wp_enqueue_script('js_lib', get_template_directory_uri() . '/cdn/js/lib.js', array(), SAKURA_VERSION . akina_option('cookie_version', ''), true);
+        $lib_ver = SAKURA_VERSION . akina_option('cookie_version', '');
+        $lib_file = get_template_directory() . '/cdn/js/lib.js';
+        if (file_exists($lib_file)) {
+            $lib_ver .= '.' . filemtime($lib_file);
+        }
+        wp_enqueue_script('js_lib', get_template_directory_uri() . '/cdn/js/lib.js', array(), $lib_ver, true);
     } else {
         wp_enqueue_script('js_lib', 'https://cdn.jsdelivr.net/gh/mashirozx/Sakura@' . SAKURA_VERSION . '/cdn/js/lib.min.js', array(), SAKURA_VERSION, true);
     }
     if (akina_option('app_no_jsdelivr_cdn')) {
-        wp_enqueue_style('saukra_css', get_stylesheet_uri(), array(), SAKURA_VERSION);
-        wp_enqueue_script('app', get_template_directory_uri() . '/js/sakura-app.js', array(), SAKURA_VERSION, true);
+        $css_file = get_stylesheet_directory() . '/style.css';
+        $css_ver = file_exists($css_file) ? SAKURA_VERSION . '.' . filemtime($css_file) : SAKURA_VERSION;
+        $app_file = get_template_directory() . '/js/sakura-app.js';
+        $app_ver = file_exists($app_file) ? SAKURA_VERSION . '.' . filemtime($app_file) : SAKURA_VERSION;
+        wp_enqueue_style('saukra_css', get_stylesheet_uri(), array(), $css_ver);
+        wp_enqueue_script('app', get_template_directory_uri() . '/js/sakura-app.js', array(), $app_ver, true);
     } else {
         wp_enqueue_style('saukra_css', 'https://cdn.jsdelivr.net/gh/mashirozx/Sakura@' . SAKURA_VERSION . '/style.min.css', array(), SAKURA_VERSION);
         wp_enqueue_script('app', 'https://cdn.jsdelivr.net/gh/mashirozx/Sakura@' . SAKURA_VERSION . '/js/sakura-app.min.js', array(), SAKURA_VERSION, true);

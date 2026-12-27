@@ -1078,7 +1078,7 @@ mashiro_global.ini.normalize();
 loadCSS(mashiro_option.jsdelivr_css_src);
 loadCSS(mashiro_option.entry_content_theme_src);
 loadCSS("https://at.alicdn.com/t/font_679578_qyt5qzzavdo39pb9.css");
-if (mashiro_option.float_player_on) {
+if (mashiro_option.float_player_on && !document.querySelector('link[href*="APlayer.min.css"]')) {
     loadCSS("https://cdn.jsdelivr.net/npm/aplayer@1.10.1/dist/APlayer.min.css");
 }
 loadCSS("https://fonts.googleapis.com/css?family=Noto+Serif|Merriweather|Merriweather+Sans|Source+Code+Pro|Ubuntu:400,700|Noto+Serif+SC");
