@@ -37,9 +37,18 @@ add_filter( 'of_sanitize_multicheck', 'of_sanitize_multicheck', 10, 2 );
 add_filter( 'of_sanitize_color', 'of_sanitize_hex' );
 function of_sanitize_upload( $input ) {
 	$output = '';
+	$input = is_string($input) ? trim($input) : '';
+	if ( $input === '' ) {
+		return $output;
+	}
 	$filetype = wp_check_filetype($input);
-	if ( $filetype["ext"] ) {
+	if ( !empty($filetype["ext"]) ) {
 		$output = $input;
+	} elseif ( preg_match('#^https?://#i', $input) ) {
+		$sanitized = esc_url_raw($input, array('http', 'https'));
+		if ( $sanitized !== '' ) {
+			$output = $sanitized;
+		}
 	}
 	return $output;
 }
